@@ -3002,6 +3002,7 @@ function cuAvaliar(){
   S.linhas.forEach(L=>{
     L.msgs=[];L.nivel='ok';L.res=null;L.conferido=false;
     const add=(n,t)=>{L.msgs.push({n,t});if(n==='bloq')L.nivel='bloq';else if(n==='warn'&&L.nivel==='ok')L.nivel='warn';};
+    if(L.semSku){add('bloq','Item sem SKU no Hub de Importação ('+L.qtd+' un · R$ '+fR(L.custoOrig*L.qtd)+'): corrija o SKU ou exclua o item lá e reabra esta tela');return;}
     if(L.ignorar){L.nivel='ign';return;}
     const p=L.alvo?(S.prods[L.alvo]||null):null;L.prod=p;
     if(!L.alvo)add('bloq','Sem vínculo: vincule a um produto'+(S.origem==='nf'?', crie um novo ou divida o item':''));
@@ -3170,17 +3171,17 @@ function cuRender(){
     const inpN=(f,v,step,dec)=>`<input type="number" step="${step||'0.01'}" value="${v==null||isNaN(v)?'':(dec!=null?(+v).toFixed(dec):v)}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'${f}',this)">`;
     const tipoSel=nf?`<select ${L.ignorar||!L.alvo?'disabled':''} onchange="cuEdit(${L.i},'tipoNovo',this)">${_TIPOS.map(t=>`<option ${((L.tipoNovo||(L.prod&&L.prod.tipo))===t)?'selected':''}>${t}</option>`).join('')}</select>`:`<span class="tsm">${_esc(L.prod?(L.prod.tipo!=='Importado'?L.prod.tipo+' → Importado':'Importado'):'—')}</span>`;
     const acoes=[];
-    if(!L.alvo||!L.prod){acoes.push(`<button class="btn btn-sm btn-p" onclick="cuVincular(${L.i})">Vincular</button>`);if(L.grupo==null)acoes.push(`<button class="btn btn-sm" onclick="nfCriarProduto(${L.i})">Criar produto</button>`);}
+    if(L.semSku){}else if(!L.alvo||!L.prod){acoes.push(`<button class="btn btn-sm btn-p" onclick="cuVincular(${L.i})">Vincular</button>`);if(L.grupo==null)acoes.push(`<button class="btn btn-sm" onclick="nfCriarProduto(${L.i})">Criar produto</button>`);}
     else acoes.push(`<button class="btn btn-sm" onclick="cuVincular(${L.i})" title="Trocar o produto vinculado">Trocar</button>`);
     if(nf&&L.grupo==null)acoes.push(`<button class="btn btn-sm" onclick="nfDividirAbrir(${L.i})" title="Dividir este item em vários produtos (ex.: cores)">Dividir</button>`);
     if(L.origem==='vinculo'&&!nf)acoes.push(`<button class="btn btn-sm" onclick="cuDesvincular(${L.i})">Desvincular</button>`);
     const ncmChk=(nf&&L.prod&&L.ncm&&L.prod.ncm&&_ncmFmt(L.prod.ncm)!==_ncmFmt(L.ncm))?`<label class="tsm" style="display:block;"><input type="checkbox" ${L.atualizarNcm?'checked':''} onchange="cuEditChk(${L.i},'atualizarNcm',this.checked)"> atualizar no cadastro</label>`:'';
     return hdr+`<tr id="cu-tr-${L.i}" class="${cuRowCls(L)}"><td id="cu-st-${L.i}" style="text-align:center;">${cuStatusHtml(L)}</td>`+
-      (nf?`<td><strong>${_esc(L.cod)}</strong><div class="cu-desc">${_esc(L.desc)}</div></td><td><input type="text" value="${_esc(L.ncm||'')}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'ncm',this)">${ncmChk}</td>`:`<td style="word-break:break-all;"><strong>${_esc(L.skuOrigem)}</strong></td>`)+
+      (nf?`<td><strong>${_esc(L.cod)}</strong><div class="cu-desc">${_esc(L.desc)}</div></td><td><input type="text" value="${_esc(L.ncm||'')}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'ncm',this)">${ncmChk}</td>`:`<td style="word-break:break-all;"><strong>${L.semSku?'<span style="color:var(--red);">(sem SKU no Hub)</span>':_esc(L.skuOrigem)}</strong></td>`)+
       `<td>${prodTxt}</td><td>${tipoSel}</td><td>${inpN('qtd',L.qtd,'1')}</td><td>${nf?inpN('custoOrig',L.custoOrig,'0.01',2):inpN('custoOrig',L.custoOrig,'0.01',2)}</td>`+
       (nf?`<td>${inpN('stUn',L.stUn,'0.0001')}</td>`:'')+
       `<td>${inpN('ipi',L.ipi,'0.01')}</td><td>${inpN('icms',L.icms,'0.01')}</td><td style="text-align:center;">${estCell}</td>`+
-      `<td class="acao"><div class="cu-acoes">${acoes.join('')}<label class="tsm" style="display:flex;align-items:center;gap:4px;"><input type="checkbox" ${L.ignorar?'checked':''} onchange="cuEditChk(${L.i},'ignorar',this.checked)"> Ignorar</label></div></td></tr>`;
+      `<td class="acao"><div class="cu-acoes">${acoes.join('')}<label class="tsm" style="display:flex;align-items:center;gap:4px;"><input type="checkbox" ${L.ignorar?'checked':''} ${L.semSku?'disabled':''} onchange="cuEditChk(${L.i},'ignorar',this.checked)"> Ignorar</label></div></td></tr>`;
   }).join('');
   document.getElementById('cu-tabela').innerHTML=`<table class="cu-tb" style="min-width:${nf?1000:900}px;"><colgroup>${cols.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   cuResumo();
@@ -3566,7 +3567,7 @@ async function cbChecarMudancas(){
   const apl=_cu.cbApl||{};
   for(const cid of Object.keys(apl)){
     try{
-      const rows=await cbLerBase(cid);let n=0;const mapa={};rows.forEach(r=>{mapa[r.sku]=r;});
+      const rows=await cbLerBase(cid);let n=0;const mapa={};rows.forEach(r=>{if(r.sku)mapa[r.sku]=r;});
       apl[cid].forEach(a=>{const r=mapa[a.sku_origem||a.sku]||mapa[a.sku];if(!r||Math.abs((parseFloat(r.custo_unid)||0)-(parseFloat(a.custo_origem)||0))>0.005||Math.abs((parseFloat(r.qtde)||0)-(parseFloat(a.qtd)||0))>0.5)n++;});
       const el=document.getElementById('cb-diff-'+cid);if(el&&n)el.textContent='⚠ mudou · ';
     }catch(e){console.warn('cbChecarMudancas',e);}
@@ -3581,12 +3582,13 @@ async function cbAnalisar(cid,modo){
     if(c.data<HUB_IMP_INICIO){toast('Container legado: segue manual','e');return;}
     const rows=await cbLerBase(cid);
     if(!rows.length){toast('O Hub ainda não tem o Custo Base de Dados deste container (falta o Fechamento).','e');return;}
-    const g={};rows.forEach(r=>{const sku=String(r.sku).trim();const it=g[sku]||(g[sku]={sku,qtd:0,total:0,n:0,unico:0,ipi:r.aliq_ipi,icms:r.aliq_icms});it.qtd+=parseFloat(r.qtde)||0;it.total+=parseFloat(r.total_base)||0;it.n++;it.unico=parseFloat(r.custo_unid)||0;});
-    const itens=Object.values(g).map(it=>({sku:it.sku,qtd:it.qtd,custo:it.n===1?it.unico:(it.qtd>0?_r2(it.total/it.qtd):0),ipi:it.ipi==null?null:_r2(it.ipi*100),icms:it.icms==null?null:_r2(it.icms*100)})).sort((a,b)=>_cmpSku(a.sku,b.sku));
+    const g={};let _semN=0;rows.forEach(r=>{const semSku=!r.sku||!String(r.sku).trim();const sku=semSku?'':String(r.sku).trim();const gk=semSku?('\u0000sem'+(_semN++)):sku;const it=g[gk]||(g[gk]={sku,semSku,qtd:0,total:0,n:0,unico:0,ipi:r.aliq_ipi,icms:r.aliq_icms});it.qtd+=parseFloat(r.qtde)||0;it.total+=parseFloat(r.total_base)||0;it.n++;it.unico=parseFloat(r.custo_unid)||0;});
+    const itens=Object.values(g).map(it=>({sku:it.sku,semSku:it.semSku,qtd:it.qtd,custo:it.n===1?it.unico:(it.qtd>0?_r2(it.total/it.qtd):0),ipi:it.ipi==null?null:_r2(it.ipi*100),icms:it.icms==null?null:_r2(it.icms*100)})).sort((a,b)=>_cmpSku(a.sku,b.sku));
     const soma=rows.reduce((s,r)=>s+(parseFloat(r.total_base)||0),0),esperado=parseFloat(rows[0].esperado_total)||0;
     const[vinc,ignMap]=await Promise.all([hubImpLerVinculos(),hubImpLerIgnorados('base:'+cid)]);
     const ign=ignMap['base:'+cid]||new Set();const ps=LS.get('lb_p')||[];
     const linhas=itens.map((it,i)=>{let alvo=null,origem=null;
+      if(it.semSku){return{i,skuOrigem:'',semSku:true,qtd:it.qtd,custoOrig:it.custo,ipi:it.ipi,icms:it.icms,ncm:null,stUn:null,alvo:null,origem:null,est:0,estFonte:null,ignorar:false,atualizarNcm:false,criado:false,tipoNovo:'Importado'};}
       if(vinc[it.sku]){alvo=vinc[it.sku];origem='vinculo';}else{const p=ps.find(x=>(x.sku||'').toLowerCase()===it.sku.toLowerCase());if(p){alvo=p.sku;origem='exato';}}
       return{i,skuOrigem:it.sku,qtd:it.qtd,custoOrig:it.custo,ipi:it.ipi,icms:it.icms,ncm:null,stUn:null,alvo,origem,est:0,estFonte:null,ignorar:ign.has(it.sku),atualizarNcm:false,criado:false,tipoNovo:'Importado'};});
     const alvos=[...new Set(linhas.filter(L=>L.alvo).map(L=>L.alvo))];
