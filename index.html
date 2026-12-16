@@ -765,7 +765,7 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
       <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fpmga"><span style="color:var(--mga);">Magalu</span></label>
     </div>
     <div class="mf">
-      <button class="btn btn-d" id="btn-del-prod" style="display:none;margin-right:auto;" onclick="delProd()">🗑 Excluir Produto</button>
+      <button class="btn btn-d" id="btn-del-prod" style="display:none;margin-right:auto;" onclick="delProd()">⏸ Descontinuar Produto</button>
       <button class="btn" onclick="cM('mprod')">Cancelar</button>
       <button class="btn btn-p" onclick="saveProd()">Salvar Produto</button>
     </div>
@@ -1090,14 +1090,30 @@ const SUPA_URL='https://xvecqetlptysnsjadvzb.supabase.co';
 const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2ZWNxZXRscHR5c25zamFkdnpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNjMxNTIsImV4cCI6MjA5MTkzOTE1Mn0.KQ1c30VsZc_JupmEov5a7v8T2M9dEMYaEY80o-eHZWY';
 const SB=supabase.createClient(SUPA_URL,SUPA_KEY);
 const _cache={};
+/* Pacote 2 (16/12/2026):
+   - SB_BLOQUEADO: se o banco não respondeu direito na abertura, NADA é gravado no servidor (evita sobrescrever dados reais com dados velhos do navegador).
+   - _pBase: como cada produto está no banco. Só os produtos que mudaram de verdade são gravados. */
+let SB_BLOQUEADO=false;
+const _pBase={};
+function _rowProd(p){return{sku:p.sku,nome:p.nome,tipo:p.tipo||'Importado',ncm:p.ncm||null,peso:p.peso||0,custo:p.custo||0,st:p.st||0,ipi:p.ipi||0,pis:p.pis||9.25,icms:p.icms||0,marca:p.marca||null,categoria:p.categoria||null,meli:!!p.meli,shp:!!p.shp,amz:!!p.amz,tkt:!!p.tkt,mga:!!p.mga,variacao:!!p.variacao,atualizado_por:p.upBy||null};}
+function _baseProd(p){if(p&&p.sku)_pBase[p.sku]=JSON.stringify(_rowProd(p));}
+function _setLocal(k,v){_cache[k]=JSON.parse(JSON.stringify(v));try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function mostrarBloqueio(msg){let b=document.getElementById('sb-bloqueio');if(!b){b=document.createElement('div');b.id='sb-bloqueio';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b91c1c;color:#fff;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3);';document.body.appendChild(b);}b.innerHTML='⛔ '+msg+' &nbsp;<button onclick="location.reload()" style="margin-left:10px;padding:4px 12px;border-radius:6px;border:none;font-weight:700;cursor:pointer;">Recarregar</button>';}
 const LS={
   get:k=>{if(_cache[k]!==undefined)return JSON.parse(JSON.stringify(_cache[k]));try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
-  set:(k,v)=>{_cache[k]=JSON.parse(JSON.stringify(v));try{localStorage.setItem(k,JSON.stringify(v));}catch{}sbPersist(k,v).catch(e=>{console.warn('Supabase sync error:',k,e);toast('⚠️ Falha ao salvar no servidor ('+k+'): '+(e?.message||e),'e');});}
+  set:(k,v)=>{_setLocal(k,v);if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: esta alteração NÃO foi salva. Recarregue a página.','e');return;}sbPersist(k,v).catch(e=>{console.warn('Supabase sync error:',k,e);toast('⚠️ Falha ao salvar no servidor ('+k+'): '+(e?.message||e),'e');});}
 };
 async function sbPersistMktItem(sku,mk,d){const isTktOrMga=mk==='tkt'||mk==='mga';const ps=LS.get('lb_p')||[];const p=ps.find(x=>x.sku===sku);const mcVal=p?calcMC(p,mk,d):null;const{error}=await SB.from('marketplace_dados').upsert({marketplace:mk,sku,preco:d.preco||0,frete:isTktOrMga?null:((d.frete!=null&&d.frete!==0)?d.frete:null),tar:isTktOrMga?null:(d.tar||0),reb:d.reb||0,ads:d.ads||0,mc:mcVal,mc_atualizada_em:mcVal!=null?new Date().toISOString():null,atualizado_por:(typeof CU!=='undefined'&&CU)?CU.user:null,atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});if(error)throw error;}
 const _histEnviados=new Set(); // ids temporários já enviados (evita reinserir o mesmo registro de histórico)
 async function sbPersist(k,v){
-  if(k==='lb_p'){if(!Array.isArray(v))return;const rows=v.map(p=>({sku:p.sku,nome:p.nome,tipo:p.tipo||'Importado',ncm:p.ncm||null,peso:p.peso||0,custo:p.custo||0,st:p.st||0,ipi:p.ipi||0,pis:p.pis||9.25,icms:p.icms||0,marca:p.marca||null,categoria:p.categoria||null,meli:!!p.meli,shp:!!p.shp,amz:!!p.amz,tkt:!!p.tkt,mga:!!p.mga,variacao:!!p.variacao,atualizado_em:new Date().toISOString(),atualizado_por:p.upBy||null}));for(let i=0;i<rows.length;i+=50){await SB.from('produtos').upsert(rows.slice(i,i+50),{onConflict:'sku'});}}
+  if(k==='lb_p'){if(!Array.isArray(v))return;
+    // Pacote 2: grava SÓ os produtos que mudaram em relação ao banco (antes regravava os 165, com o que estivesse na tela)
+    const alterados=[];v.forEach(p=>{if(!p||!p.sku)return;const row=_rowProd(p),sig=JSON.stringify(row);if(_pBase[p.sku]!==sig)alterados.push({row,sig});});
+    for(let i=0;i<alterados.length;i+=50){const lote=alterados.slice(i,i+50),agora=new Date().toISOString();
+      const{error}=await SB.from('produtos').upsert(lote.map(x=>Object.assign({},x.row,{atualizado_em:agora})),{onConflict:'sku'});
+      if(error)throw new Error('produto(s) '+lote.map(x=>x.row.sku).join(', ')+' NÃO foram salvos — '+error.message);
+      lote.forEach(x=>{_pBase[x.row.sku]=x.sig;});}
+  }
   else if(k==='lb_u'){if(!Array.isArray(v))return;for(const u of v)await SB.from('usuarios').upsert({nome:u.nome,usuario:u.user,senha:u.senha,perfil:u.perfil||'meli',atualizado_em:new Date().toISOString()},{onConflict:'usuario'});}
   else if(k==='lb_m'){if(typeof v!=='object')return;const psRef=LS.get('lb_p')||[];for(const[key,d]of Object.entries(v)){const parts=key.split('_');if(parts.length<2)continue;const mk=parts[0];const sku=parts.slice(1).join('_');const pRef=psRef.find(x=>x.sku===sku);const mcVal=pRef?calcMC(pRef,mk,d):null;await SB.from('marketplace_dados').upsert({marketplace:mk,sku,preco:d.preco||0,frete:(d.frete!=null&&d.frete!==0)?d.frete:null,tar:d.tar||0,reb:d.reb||0,ads:d.ads||0,mc:mcVal,mc_atualizada_em:mcVal!=null?new Date().toISOString():null,atualizado_por:CU?CU.user:null,atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});}}
   else if(k==='lb_h'){if(!Array.isArray(v))return;const{data:existing}=await SB.from('historico_custos').select('id');const existingIds=new Set((existing||[]).map(r=>String(r.id)));for(const h of v){const chave=String(h.id);if(existingIds.has(chave)||_histEnviados.has(chave))continue;_histEnviados.add(chave);const{data:ins,error:eh}=await SB.from('historico_custos').insert({sku:h.sku,nome:h.nome,campo:h.campo||'custo',valor_anterior:h.isTxt?null:h.ant,valor_novo:h.isTxt?null:h.novo,valor_anterior_txt:h.isTxt?String(h.ant):null,valor_novo_txt:h.isTxt?String(h.novo):null,tipo_produto:h.tipo||null,alterado_por:h.user,alterado_em:h.data?new Date(h.data+'T12:00:00').toISOString():new Date().toISOString()}).select('id').single();if(eh){_histEnviados.delete(chave);throw eh;}if(ins&&ins.id!=null){const cc=_cache['lb_h'];if(Array.isArray(cc)){const it=cc.find(x=>String(x.id)===chave);if(it)it.id=ins.id;try{localStorage.setItem('lb_h',JSON.stringify(cc));}catch{}}}}}
@@ -1119,12 +1135,18 @@ async function sbLoad(){
       SB.from('observacoes').select('*'),SB.from('cmv_clbs').select('*'),
       SB.from('cmv_skus').select('sku,ordem').order('ordem'),SB.from('config').select('*'),
     ]);
-    if(rProd.data?.length)_cache['lb_p']=rProd.data.map(p=>({id:p.id,sku:p.sku,nome:p.nome,tipo:p.tipo||'Importado',ncm:p.ncm||'',peso:parseFloat(p.peso)||0,custo:parseFloat(p.custo)||0,st:parseFloat(p.st)||0,ipi:parseFloat(p.ipi)||0,pis:parseFloat(p.pis)||9.25,icms:parseFloat(p.icms)||0,marca:p.marca||'',categoria:p.categoria||'',meli:!!p.meli,shp:!!p.shp,amz:!!p.amz,tkt:!!p.tkt,mga:!!p.mga,variacao:!!p.variacao,upAt:p.atualizado_em?p.atualizado_em.substring(0,10):'',upBy:p.atualizado_por||''}));
+    // Pacote 2: se alguma tabela essencial falhar (ou vier vazia de produtos), bloqueia gravações em vez de seguir com dados velhos do navegador
+    const _falhas=[['produtos',rProd],['usuarios',rUsers],['marketplace_dados',rMkt],['historico_custos',rHist],['cmv_clbs',rClbs],['cmv_skus',rCmvSkus],['config',rConfig]].filter(([n,r])=>r.error).map(([n,r])=>n+': '+r.error.message);
+    if(!rProd.error&&!(rProd.data||[]).length)_falhas.push('produtos: o banco devolveu a lista vazia');
+    if(_falhas.length){SB_BLOQUEADO=true;console.error('Falha ao carregar do banco:',_falhas);}
+    if(rProd.data?.length)_cache['lb_p']=rProd.data.filter(p=>p.ativo!==false).map(p=>({id:p.id,sku:p.sku,nome:p.nome,tipo:p.tipo||'Importado',ncm:p.ncm||'',peso:parseFloat(p.peso)||0,custo:parseFloat(p.custo)||0,st:parseFloat(p.st)||0,ipi:parseFloat(p.ipi)||0,pis:parseFloat(p.pis)||9.25,icms:parseFloat(p.icms)||0,marca:p.marca||'',categoria:p.categoria||'',meli:!!p.meli,shp:!!p.shp,amz:!!p.amz,tkt:!!p.tkt,mga:!!p.mga,variacao:!!p.variacao,upAt:p.atualizado_em?p.atualizado_em.substring(0,10):'',upBy:p.atualizado_por||''}));
+    if(_cache['lb_p'])_cache['lb_p'].forEach(_baseProd);
     if(rUsers.data?.length)_cache['lb_u']=rUsers.data.map(u=>({id:u.id,nome:u.nome,user:u.usuario,senha:u.senha,perfil:u.perfil}));
     if(rMkt.data?.length){const mkt={};rMkt.data.forEach(r=>{mkt[r.marketplace+'_'+r.sku]={preco:parseFloat(r.preco)||0,frete:(r.frete!=null&&r.frete!==0)?parseFloat(r.frete):null,tar:parseFloat(r.tar)||0,reb:parseFloat(r.reb)||0,ads:parseFloat(r.ads)||0,pix_desc:parseFloat(r.pix_desc)||0,pix_vend:parseFloat(r.pix_vend)||0,mgaMod:r.mga_mod||'coleta',mga_mod:r.mga_mod||'coleta'};});_cache['lb_m']=mkt;}
     if(rHist.data?.length){const prodMap={};(rProd.data||[]).forEach(p=>prodMap[p.sku]=p.tipo);_cache['lb_h']=rHist.data.map(h=>{const isTxt=h.valor_anterior_txt!=null||h.valor_novo_txt!=null;const ant=isTxt?h.valor_anterior_txt:(parseFloat(h.valor_anterior)||0);const novo=isTxt?h.valor_novo_txt:(parseFloat(h.valor_novo)||0);const vp=(!isTxt&&ant>0)?((novo-ant)/ant*100).toFixed(2):'—';const campo=h.campo==='Custo'?'Custo NF':(h.campo||'Custo NF');const tipo=h.tipo_produto||prodMap[h.sku]||(campo==='CMV Contábil'?'Terceiro Importado':'Importado');return{id:h.id,sku:h.sku,nome:h.nome||'',campo,tipo,ant,novo,isTxt,var:vp!=='—'?(novo>=ant?'+':'')+vp+'%':'—',user:h.alterado_por||'',data:h.alterado_em?h.alterado_em.substring(0,10):''};}); }
     if(rMarcas.data?.length)_cache['lb_marcas']=rMarcas.data.map(r=>r.nome);
     if(rCats.data?.length)_cache['lb_cats']=rCats.data.map(r=>r.nome);
+    if(!rObs.error&&!(rObs.data||[]).length)_cache['lb_obs']={};
     if(rObs.data?.length){const obs={};rObs.data.forEach(r=>{obs[r.marketplace+'_'+r.sku]={tags:r.tags||[],nota:r.nota||''};});_cache['lb_obs']=obs;}
     if(rClbs.data?.length)_cache['lb_clbs']=rClbs.data.map(r=>({nome:r.clb_id,data:r.data_chegada||null}));
     if(rCmvSkus.data?.length)_cache['lb_cmv_skus']=rCmvSkus.data.map(r=>r.sku);
@@ -1146,8 +1168,10 @@ async function sbLoad(){
       if(c.chave==='lb_cmv_cols'){_cache['lb_cmv_cols']=c.valor;cmvColsOcultas=c.valor||{};}
       if(c.chave==='lb_fiscal')_cache['lb_fiscal']=c.valor;
     });
+    if(!rConfig.error&&_cache['lb_cmv_data']===undefined)_cache['lb_cmv_data']={};
     hideLoadingOverlay();
-  }catch(e){console.error('Erro ao carregar Supabase:',e);hideLoadingOverlay();toast('Erro ao conectar ao banco. Usando dados locais.','e');}
+    if(SB_BLOQUEADO)mostrarBloqueio('Não consegui carregar tudo do banco de dados. Nada do que você fizer será salvo até recarregar a página.');
+  }catch(e){console.error('Erro ao carregar Supabase:',e);SB_BLOQUEADO=true;hideLoadingOverlay();mostrarBloqueio('Sem conexão com o banco de dados. Nada do que você fizer será salvo até recarregar a página.');}
 }
 function showLoadingOverlay(msg){let el=document.getElementById('sb-loading');if(!el){el=document.createElement('div');el.id='sb-loading';el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';el.innerHTML='<div style="width:44px;height:44px;border:4px solid #334155;border-top:4px solid #2563eb;border-radius:50%;animation:spin 0.8s linear infinite;"></div><div style="color:#fff;font-size:14px;font-weight:600;" id="sb-loading-msg"></div><style>@keyframes spin{to{transform:rotate(360deg)}}<\/style>';document.body.appendChild(el);}document.getElementById('sb-loading-msg').textContent=msg||'Carregando...';}
 function hideLoadingOverlay(){const el=document.getElementById('sb-loading');if(el)el.remove();}
@@ -1407,14 +1431,15 @@ const FC_DEFAULT={icmsImp12:15.5,icmsImp18:18.5,icmsNacST:9.5,icmsNacSem:18.5,pi
 function getFC(){return Object.assign({},FC_DEFAULT,LS.get('lb_fiscal')||{});}
 
 function initData(){
-  if(!LS.get('lb_u'))LS.set('lb_u',[{id:1,nome:'Wissam',user:'wissam',senha:'admin123',perfil:'admin'},{id:2,nome:'Resp. Meli',user:'meli',senha:'meli123',perfil:'meli'},{id:3,nome:'Resp. Shopee',user:'shopee',senha:'shopee123',perfil:'shp'},{id:4,nome:'Resp. Amazon',user:'amazon',senha:'amazon123',perfil:'amz'}]);
-  if(!LS.get('lb_p'))LS.set('lb_p',[]);
-  if(!LS.get('lb_m'))LS.set('lb_m',{});
-  if(!LS.get('lb_marcas'))LS.set('lb_marcas',['VARIALL','BOYU CELL','THAMETAL','X-CELL / FLEX GOLD','CABOMIX']);
-  if(!LS.get('lb_cats'))LS.set('lb_cats',['ELETRÔNICOS','AQUARISMO','CASA MÓVEIS E DECORAÇÃO','OUTROS','BOMBAS DE AR']);
-  if(!LS.get('lb_h'))LS.set('lb_h',[]);
-  if(!LS.get('lb_obs'))LS.set('lb_obs',{});
-  if(!LS.get('lb_cmv_data'))LS.set('lb_cmv_data',{});
+  // Pacote 2: só prepara valores padrão NA TELA. Nunca grava no banco (antes podia zerar o lb_cmv_data e trocar
+  // as senhas reais pelas de exemplo quando a abertura falhava). Usuários-padrão com senha fixa foram removidos.
+  if(!LS.get('lb_p'))_setLocal('lb_p',[]);
+  if(!LS.get('lb_m'))_setLocal('lb_m',{});
+  if(!LS.get('lb_marcas'))_setLocal('lb_marcas',['VARIALL','BOYU CELL','THAMETAL','X-CELL / FLEX GOLD','CABOMIX']);
+  if(!LS.get('lb_cats'))_setLocal('lb_cats',['ELETRÔNICOS','AQUARISMO','CASA MÓVEIS E DECORAÇÃO','OUTROS','BOMBAS DE AR']);
+  if(!LS.get('lb_h'))_setLocal('lb_h',[]);
+  if(!LS.get('lb_obs'))_setLocal('lb_obs',{});
+  if(!LS.get('lb_cmv_data'))_setLocal('lb_cmv_data',{});
 }
 
 // AUTH
@@ -1652,6 +1677,90 @@ function openPM(id){
   document.getElementById('mprod').classList.add('open');
 }
 
+
+// ====== TROCA DE SKU (16/12/2026) ======
+// Ao editar o SKU e clicar fora do campo, abre a confirmação. A troca roda no servidor (função trocar-sku),
+// tudo ou nada, levando junto preços, custos, CMV, histórico, estoque e contagens do STOKBOX.
+let _trocaSku=null;
+function _trocaEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function _trocaModal(){
+  let m=document.getElementById('mtroca');
+  if(m)return m;
+  m=document.createElement('div');m.className='mov';m.id='mtroca';m.style.zIndex='700';
+  m.innerHTML='<div class="mod" style="max-width:520px"><div class="mt">Trocar SKU</div><div id="troca-corpo" style="font-size:13px;line-height:1.55"></div>'+
+    '<div id="troca-erro" style="color:var(--red);font-size:13px;margin-top:10px;min-height:18px"></div>'+
+    '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px"><button class="btn" id="troca-cancelar">Cancelar</button><button class="btn btn-p" id="troca-confirmar">Confirmar troca</button></div></div>';
+  document.body.appendChild(m);
+  document.getElementById('troca-cancelar').addEventListener('click',()=>_trocaFechar(true));
+  document.getElementById('troca-confirmar').addEventListener('click',_trocaExecutar);
+  return m;
+}
+function _trocaFechar(reverter){
+  const m=document.getElementById('mtroca');if(m)m.classList.remove('open');
+  if(reverter&&_trocaSku){const f=document.getElementById('fps');if(f)f.value=_trocaSku.antigo;}
+  _trocaSku=null;
+}
+async function trocaSkuCheck(){
+  if(!ePid||_trocaSku)return;
+  const f=document.getElementById('fps');if(!f)return;
+  const p=(LS.get('lb_p')||[]).find(x=>x.id===ePid);if(!p)return;
+  const novo=f.value.trim();
+  if(!novo||novo===p.sku){f.value=p.sku;return;}
+  if(/\s/.test(novo)){toast('O SKU não pode ter espaços.','e');f.value=p.sku;return;}
+  if((LS.get('lb_p')||[]).some(x=>x.sku===novo)){toast('Já existe um produto com o SKU '+novo+'.','e');f.value=p.sku;return;}
+  if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: recarregue a página antes de trocar o SKU.','e');f.value=p.sku;return;}
+  _trocaSku={antigo:p.sku,novo,imp:null,existeImp:false};
+  const m=_trocaModal();
+  document.getElementById('troca-erro').textContent='';
+  const bt=document.getElementById('troca-confirmar');bt.disabled=true;bt.textContent='Confirmar troca';
+  document.getElementById('troca-corpo').innerHTML='<div style="font-size:15px;margin-bottom:10px"><b class="mono">'+_trocaEsc(p.sku)+'</b> &nbsp;→&nbsp; <b class="mono">'+_trocaEsc(novo)+'</b></div><div>Verificando o Hub de Importação…</div>';
+  m.classList.add('open');
+  let existeImp=false,erroImp=false;
+  try{const r=await SB.from('produtos_importacao').select('sku').eq('sku',p.sku).maybeSingle();if(r.error)erroImp=true;else existeImp=!!r.data;}catch(e){erroImp=true;}
+  if(!_trocaSku)return;
+  if(erroImp){document.getElementById('troca-corpo').innerHTML='<div>Não consegui consultar o Hub de Importação. Tente de novo em instantes.</div>';return;}
+  _trocaSku.existeImp=existeImp;
+  const avisoMinusc=novo!==novo.toUpperCase()?'<div style="margin-top:8px;color:#d97706">⚠️ O SKU novo tem letras minúsculas. Confira se é isso mesmo.</div>':'';
+  const blocoImp=existeImp
+    ?'<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:8px"><b>Trocar também no Hub de Importação?</b><div style="margin-top:6px;display:flex;gap:18px">'+
+      '<label style="cursor:pointer"><input type="radio" name="troca-imp" value="sim"> Sim</label><label style="cursor:pointer"><input type="radio" name="troca-imp" value="nao"> Não</label></div>'+
+      '<div style="margin-top:6px;font-size:12px;color:#666">Se trocar lá: cadastro, pedidos e estoque futuro passam para o SKU novo; contêineres, NF-e e documentos já feitos ficam como vieram no packing list.<br>Se não trocar: o vínculo entre os sistemas é mantido do mesmo jeito.</div></div>'
+    :'<div style="margin-top:10px;font-size:12px;color:#666">Este SKU não existe no Hub de Importação: só os vínculos são atualizados.</div>';
+  document.getElementById('troca-corpo').innerHTML='<div style="font-size:15px;margin-bottom:10px"><b class="mono">'+_trocaEsc(p.sku)+'</b> &nbsp;→&nbsp; <b class="mono">'+_trocaEsc(novo)+'</b></div>'+
+    '<div>Vai junto para o SKU novo: preços dos marketplaces, observações, custos, CMV contábil, histórico, estoque e contagens do STOKBOX.</div>'+
+    '<div style="margin-top:6px">Magis5, Mercado Livre e Shopee continuam mandando o SKU antigo: o estoque deles cai automaticamente no SKU novo.</div>'+
+    avisoMinusc+blocoImp+'<div style="margin-top:10px;font-size:12px;color:#666">A troca é feita de uma vez: se algo der errado, nada é trocado.</div>';
+  if(existeImp){document.querySelectorAll('input[name="troca-imp"]').forEach(r=>r.addEventListener('change',()=>{bt.disabled=false;}));}
+  else bt.disabled=false;
+}
+async function _trocaExecutar(){
+  if(!_trocaSku)return;
+  let imp=false;
+  if(_trocaSku.existeImp){const r=document.querySelector('input[name="troca-imp"]:checked');if(!r){document.getElementById('troca-erro').textContent='Escolha se troca também no Hub de Importação.';return;}imp=r.value==='sim';}
+  const bt=document.getElementById('troca-confirmar'),bc=document.getElementById('troca-cancelar');
+  bt.disabled=true;bc.disabled=true;bt.textContent='Trocando… pode levar até 1 minuto';
+  document.getElementById('troca-erro').textContent='';
+  const {antigo,novo}=_trocaSku;
+  let res=null;
+  try{
+    const resp=await fetch(SUPA_URL+'/functions/v1/trocar-sku',{method:'POST',headers:{'Authorization':'Bearer '+SUPA_KEY,'apikey':SUPA_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({antigo,novo,prec:true,imp,origem:'precificacao',por:(CU&&CU.user)||null})});
+    res=await resp.json().catch(()=>null);
+  }catch(e){res={ok:false,error:'Sem conexão com o servidor'};}
+  bc.disabled=false;
+  if(!res||!res.ok){
+    bt.disabled=false;bt.textContent='Tentar de novo';
+    document.getElementById('troca-erro').textContent='Nada foi trocado. '+((res&&res.error)||'Erro desconhecido.');
+    return;
+  }
+  _trocaSku=null;
+  const m=document.getElementById('mtroca');if(m)m.classList.remove('open');
+  try{await sbLoad();}catch(e){}
+  const f=document.getElementById('fps');if(f)f.value=novo;
+  try{const act=document.querySelector('.screen.active');if(act)nav(act.id.replace('screen-',''));}catch(e){}
+  toast('✅ SKU trocado: '+antigo+' → '+novo+(imp?' (também no Hub de Importação)':'')+'. Os outros campos ainda não foram salvos — clique em Salvar Produto se alterou algo mais.');
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fps')trocaSkuCheck();});
 function saveProd(){const _cuCb=window._cuAposSalvar;
   if(!CU){toast('Sessão inválida','e');return;}
   const sku=document.getElementById('fps').value.trim();
@@ -1682,6 +1791,8 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
       nd.id=ePid;
       const skuAntigo=ps[idx].sku;
       const skuMudou=skuAntigo&&skuAntigo!==sku;
+      // Pacote 2: troca de SKU bloqueada até a versão nova (antes apagava o SKU antigo e criava outro, perdendo vínculos e histórico)
+      if(skuMudou){toast('Para trocar o SKU, confirme no aviso da troca. Nada foi salvo ainda.','w');trocaSkuCheck();return;}
       // Histórico diferenciado por tipo
       const pAnt=ps[idx];
       if(pAnt){
@@ -1702,36 +1813,6 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
           }
         }
       }
-      // CORREÇÃO SKU: se o SKU mudou, migrar dados e deletar antigo no Supabase
-      if(skuMudou){
-        SB.from('cmv_sku_vinculos').update({sku_precificacao:sku}).eq('sku_precificacao',skuAntigo).then(()=>{});
-        // Migrar marketplace_dados no cache
-        const mkt=LS.get('lb_m')||{};
-        ['meli','shp','tkt','amz','mga'].forEach(mk=>{
-          const kAnt=mk+'_'+skuAntigo,kNovo=mk+'_'+sku;
-          if(mkt[kAnt]){mkt[kNovo]=mkt[kAnt];delete mkt[kAnt];}
-        });
-        _cache['lb_m']=JSON.parse(JSON.stringify(mkt));
-        try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}
-        // Migrar observações no cache
-        const obs=LS.get('lb_obs')||{};
-        ['meli','shp','tkt','amz','mga'].forEach(mk=>{
-          const kAnt=mk+'_'+skuAntigo,kNovo=mk+'_'+sku;
-          if(obs[kAnt]){obs[kNovo]=obs[kAnt];delete obs[kAnt];}
-        });
-        _cache['lb_obs']=JSON.parse(JSON.stringify(obs));
-        try{localStorage.setItem('lb_obs',JSON.stringify(obs));}catch{}
-        // Deletar SKU antigo no Supabase e recriar com novo SKU
-        SB.from('produtos').delete().eq('sku',skuAntigo).then(()=>{});
-        SB.from('marketplace_dados').delete().eq('sku',skuAntigo).then(()=>{});
-        SB.from('observacoes').delete().eq('sku',skuAntigo).then(()=>{});
-        // Re-salvar marketplace_dados com novo SKU
-        const mkt2=LS.get('lb_m')||{};
-        ['meli','shp','tkt','amz','mga'].forEach(mk=>{
-          const d=mkt2[mk+'_'+sku];
-          if(d)sbPersistMktItem(sku,mk,d).catch(e=>console.warn(e));
-        });
-      }
       ps[idx]=nd;
     }
   }else{nd.id=Date.now();ps.push(nd);}
@@ -1745,36 +1826,21 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
 }
 
 function delProd(){
+  // Pacote 2: "Excluir" virou "Descontinuar". O produto só é marcado como inativo (ativo=false) — some do Hub de
+  // Precificação e do STOKBOX, mas preços, custos, histórico, estoque e Estoque Futuro continuam guardados no banco.
   if(!ePid){toast('Nenhum produto selecionado','e');return;}
   const ps=LS.get('lb_p')||[];
   const p=ps.find(x=>x.id===ePid);
   if(!p)return;
-  if(!confirm('Excluir o produto "'+p.sku+' — '+(p.nome||p.sku)+'"? Esta ação não pode ser desfeita.'))return;
+  if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco — nada foi alterado. Recarregue a página.','e');return;}
+  if(!confirm('Descontinuar o produto "'+p.sku+' — '+(p.nome||p.sku)+'"?\n\nEle sai da lista do Hub de Precificação e do STOKBOX, mas TODOS os dados continuam guardados (preços, custos, histórico, estoque). Dá para reativar depois.'))return;
   const skuDel=p.sku;
-  // 1. Remover do cache e localStorage SEM triggar sbPersist (evita race condition)
-  const psFilt=ps.filter(x=>x.id!==ePid);
-  _cache['lb_p']=JSON.parse(JSON.stringify(psFilt));
-  try{localStorage.setItem('lb_p',JSON.stringify(psFilt));}catch{}
-  // 2. Remover marketplace_dados do cache
-  const mkt=LS.get('lb_m')||{};
-  ['meli','shp','tkt','amz','mga'].forEach(mk=>{delete mkt[mk+'_'+skuDel];});
-  _cache['lb_m']=JSON.parse(JSON.stringify(mkt));
-  try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}
-  // 3. Remover observações do cache
-  const obs=LS.get('lb_obs')||{};
-  ['meli','shp','tkt','amz','mga'].forEach(mk=>{delete obs[mk+'_'+skuDel];});
-  _cache['lb_obs']=JSON.parse(JSON.stringify(obs));
-  try{localStorage.setItem('lb_obs',JSON.stringify(obs));}catch{}
-  // 4. Deletar do Supabase (direto, sem upsert concorrente)
-  Promise.all([
-    SB.from('produtos').delete().eq('sku',skuDel),
-    SB.from('marketplace_dados').delete().eq('sku',skuDel),
-    SB.from('observacoes').delete().eq('sku',skuDel)
-  ]).then(results=>{
-    const erros=results.filter(r=>r.error);
-    if(erros.length)console.warn('Erros ao deletar no Supabase:',erros.map(r=>r.error));
+  SB.from('produtos').update({ativo:false,atualizado_em:new Date().toISOString(),atualizado_por:CU?CU.user:null}).eq('sku',skuDel).then(({error})=>{
+    if(error){toast('⚠️ Não consegui descontinuar '+skuDel+': '+error.message,'e');return;}
+    const atual=(LS.get('lb_p')||[]).filter(x=>x.sku!==skuDel);
+    _setLocal('lb_p',atual);delete _pBase[skuDel];
+    cM('mprod');rBase();toast('Produto '+skuDel+' descontinuado. Os dados continuam guardados.');
   });
-  cM('mprod');rBase();toast('Produto excluído.');
 }
 
 // MARKETPLACE
@@ -2221,10 +2287,11 @@ function calcCmvMed(sku,clbs){
     const d=pData[c.nome]||{};
     const est=parseFloat(d.est||0),qtd=parseFloat(d.qtd||0),cv=parseFloat(d.cmv||0);
     if(!cv)return;
-    hasAny=true;
+    // Pacote 2: sem CMV anterior, o estoque existente não tem custo conhecido — a média é o custo deste container
     const den=est+qtd;
-    if(den>0)cmvAtual=(est*cmvAtual+qtd*cv)/den;
+    if(hasAny&&den>0)cmvAtual=(est*cmvAtual+qtd*cv)/den;
     else cmvAtual=cv;
+    hasAny=true;
   });
   return hasAny?parseFloat(cmvAtual.toFixed(4)):null;
 }
@@ -2254,15 +2321,16 @@ function calcCmvModal(){
   const allD=LS.get('lb_cmv_data')||{};
   const pData=allD[sku]||{};
   const clbsOrd=[...clbs].sort((a,b)=>(a.data||'').localeCompare(b.data||''));
-  let cmvAtual=0;
+  let cmvAtual=0,temAnterior=false;
   clbsOrd.forEach(c=>{
     let est,qtd,cv;
     if(c.nome===clb){est=estAtual;qtd=qtdNova;cv=cvNovo;}
     else{const d=pData[c.nome]||{};est=parseFloat(d.est||0);qtd=parseFloat(d.qtd||0);cv=parseFloat(d.cmv||0);}
     if(!cv)return;
     const den=est+qtd;
-    if(den>0)cmvAtual=(est*cmvAtual+qtd*cv)/den;
+    if(temAnterior&&den>0)cmvAtual=(est*cmvAtual+qtd*cv)/den;
     else cmvAtual=cv;
+    temAnterior=true;
   });
   document.getElementById('cmv-prod-med').textContent=fR(parseFloat(cmvAtual.toFixed(4)));
 }
@@ -2340,7 +2408,7 @@ function toggleSidebar(){const sb=document.getElementById('sidebar');if(sb)sb.cl
 
 // REALTIME
 let _rtChannel=null;
-function initRealtime(){if(_rtChannel)return;_rtChannel=SB.channel('lb_realtime').on('postgres_changes',{event:'*',schema:'public',table:'produtos'},payload=>{if(payload.new&&payload.new.atualizado_por&&payload.new.atualizado_por!==CU.user){const ps=LS.get('lb_p')||[];const idx=ps.findIndex(p=>p.sku===payload.new.sku);const novo={id:payload.new.id,sku:payload.new.sku,nome:payload.new.nome,tipo:payload.new.tipo,ncm:payload.new.ncm||'',peso:parseFloat(payload.new.peso)||0,custo:parseFloat(payload.new.custo)||0,st:parseFloat(payload.new.st)||0,ipi:parseFloat(payload.new.ipi)||0,pis:parseFloat(payload.new.pis)||9.25,icms:parseFloat(payload.new.icms)||0,marca:payload.new.marca||'',categoria:payload.new.categoria||'',meli:!!payload.new.meli,shp:!!payload.new.shp,amz:!!payload.new.amz,tkt:!!payload.new.tkt,mga:!!payload.new.mga,upAt:payload.new.atualizado_em?payload.new.atualizado_em.substring(0,10):'',upBy:payload.new.atualizado_por||''};if(idx>=0)ps[idx]=novo;else ps.push(novo);_cache['lb_p']=ps;try{localStorage.setItem('lb_p',JSON.stringify(ps));}catch{}toast('🔄 '+payload.new.sku+' atualizado por '+payload.new.atualizado_por);}}).on('postgres_changes',{event:'*',schema:'public',table:'marketplace_dados'},payload=>{if(payload.new&&payload.new.atualizado_por&&payload.new.atualizado_por!==CU.user){const mkt=LS.get('lb_m')||{};const k=payload.new.marketplace+'_'+payload.new.sku;const anterior=mkt[k]||{};const novoD={preco:parseFloat(payload.new.preco)||0,frete:(payload.new.frete!=null&&payload.new.frete!==0)?parseFloat(payload.new.frete):null,tar:parseFloat(payload.new.tar)||0,reb:parseFloat(payload.new.reb)||0,ads:parseFloat(payload.new.ads)||0};const mudouCampoVisivel=(parseFloat(anterior.preco)||0)!==novoD.preco||(anterior.frete??null)!==novoD.frete||(parseFloat(anterior.tar)||0)!==novoD.tar||(parseFloat(anterior.reb)||0)!==novoD.reb||(parseFloat(anterior.ads)||0)!==novoD.ads;mkt[k]=novoD;_cache['lb_m']=JSON.parse(JSON.stringify(mkt));try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}lU(payload.new.sku,payload.new.marketplace);if(mudouCampoVisivel)toast('🔄 '+payload.new.sku+' atualizado por '+payload.new.atualizado_por);}}).subscribe();}
+function initRealtime(){if(_rtChannel)return;_rtChannel=SB.channel('lb_realtime').on('postgres_changes',{event:'*',schema:'public',table:'produtos'},payload=>{/* Pacote 2: aplica TODA mudança vinda do banco (inclusive exclusão, desativação e mudanças sem 'atualizado_por', como as do STOKBOX), para esta tela nunca regravar um produto que já foi apagado ou alterado em outro lugar */const ps=LS.get('lb_p')||[];if(payload.eventType==='DELETE'){const o=payload.old||{};const ix=ps.findIndex(p=>(o.id!=null&&p.id===o.id)||(o.sku&&p.sku===o.sku));if(ix>=0){const sk=ps[ix].sku;ps.splice(ix,1);_setLocal('lb_p',ps);delete _pBase[sk];toast('🔄 '+sk+' foi removido em outro sistema');}return;}const n=payload.new;if(!n||!n.sku)return;const idx=ps.findIndex(p=>(n.id!=null&&p.id===n.id)||p.sku===n.sku);if(idx>=0&&ps[idx].sku!==n.sku){const skAnt=ps[idx].sku;delete _pBase[skAnt];if(!(CU&&n.atualizado_por===CU.user))toast('🔄 SKU '+skAnt+' foi trocado para '+n.sku+' por '+(n.atualizado_por||'outro sistema')+'. Recarregue a página para ver tudo atualizado.');}if(n.ativo===false){if(idx>=0){ps.splice(idx,1);_setLocal('lb_p',ps);toast('🔄 '+n.sku+' foi descontinuado');}delete _pBase[n.sku];return;}const novo={id:n.id,sku:n.sku,nome:n.nome,tipo:n.tipo||'Importado',ncm:n.ncm||'',peso:parseFloat(n.peso)||0,custo:parseFloat(n.custo)||0,st:parseFloat(n.st)||0,ipi:parseFloat(n.ipi)||0,pis:parseFloat(n.pis)||9.25,icms:parseFloat(n.icms)||0,marca:n.marca||'',categoria:n.categoria||'',meli:!!n.meli,shp:!!n.shp,amz:!!n.amz,tkt:!!n.tkt,mga:!!n.mga,variacao:!!n.variacao,upAt:n.atualizado_em?n.atualizado_em.substring(0,10):'',upBy:n.atualizado_por||''};if(idx>=0)ps[idx]=novo;else ps.push(novo);_setLocal('lb_p',ps);_baseProd(novo);if(n.atualizado_por&&CU&&n.atualizado_por!==CU.user)toast('🔄 '+n.sku+' atualizado por '+n.atualizado_por);}).on('postgres_changes',{event:'*',schema:'public',table:'marketplace_dados'},payload=>{if(payload.new&&payload.new.atualizado_por&&payload.new.atualizado_por!==CU.user){const mkt=LS.get('lb_m')||{};const k=payload.new.marketplace+'_'+payload.new.sku;const anterior=mkt[k]||{};const novoD={preco:parseFloat(payload.new.preco)||0,frete:(payload.new.frete!=null&&payload.new.frete!==0)?parseFloat(payload.new.frete):null,tar:parseFloat(payload.new.tar)||0,reb:parseFloat(payload.new.reb)||0,ads:parseFloat(payload.new.ads)||0};const mudouCampoVisivel=(parseFloat(anterior.preco)||0)!==novoD.preco||(anterior.frete??null)!==novoD.frete||(parseFloat(anterior.tar)||0)!==novoD.tar||(parseFloat(anterior.reb)||0)!==novoD.reb||(parseFloat(anterior.ads)||0)!==novoD.ads;mkt[k]=novoD;_cache['lb_m']=JSON.parse(JSON.stringify(mkt));try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}lU(payload.new.sku,payload.new.marketplace);if(mudouCampoVisivel)toast('🔄 '+payload.new.sku+' atualizado por '+payload.new.atualizado_por);}}).subscribe();}
 
 // PRESENÇA
 let _presenceChannel=null;
@@ -2526,8 +2594,9 @@ async function hubImpLerCmvFresco(){
 }
 async function hubImpEstoque(skus,dataClb){
   const out={};if(!skus.length)return out;
-  /* data de hoje (ou futura): lê a foto MAIS RECENTE do STOKBOX (última hora cheia); dia passado: início do dia, como antes */
-  const _cut=(dataClb>=td())?new Date().toISOString():dataClb+'T00:00:00-03:00';
+  /* Pacote 2: estoque ANTES da chegada = começo do dia da chegada (horário de Brasília), inclusive quando a chegada é hoje
+     (antes, no dia da chegada, lia a foto mais recente, que já podia incluir o próprio container). Data futura: foto mais recente. */
+  const _cut=(dataClb>td())?new Date().toISOString():dataClb+'T00:00:00-03:00';
   const{data,error}=await SB.rpc('ef_saldo_em_data',{p_skus:skus,p_cutoff:_cut});
   if(error)throw error;
   (data||[]).forEach(r=>{out[r.sku]={saldo:parseFloat(r.saldo)||0,fonte:r.fonte};});
@@ -2541,8 +2610,9 @@ function hubImpMedia(sku,dataObj,clbs,over){
     let e,q,v;
     if(over&&c.nome===over.nome){e=over.est;q=over.qtd;v=over.cmv;}
     else{const d=pData[c.nome]||{};e=parseFloat(d.est||0);q=parseFloat(d.qtd||0);v=parseFloat(d.cmv||0);}
-    if(!v)return;has=true;
-    const den=e+q;m=den>0?(e*m+q*v)/den:v;
+    if(!v)return;
+    const den=e+q;m=(has&&den>0)?(e*m+q*v)/den:v; // Pacote 2: sem CMV anterior, vale o custo deste container
+    has=true;
   });
   return has?m:null;
 }
@@ -2965,7 +3035,7 @@ async function cuLerLedger(skus){
   Object.values(out).forEach(arr=>arr.sort((a,b)=>String(a.data_ref).localeCompare(String(b.data_ref))||String(a.aplicado_em).localeCompare(String(b.aplicado_em))));
   return out;
 }
-const _pond=(e,c0,q,c1)=>{const den=e+q;return den>0?(e*c0+q*c1)/den:c1;};
+const _pond=(e,c0,q,c1)=>{const den=e+q;return (c0>0&&den>0)?(e*c0+q*c1)/den:c1;}; // Pacote 2: sem custo anterior, vale o custo novo
 const _nomeApl=a=>a.ref_nome||(a.origem+' '+a.ref_id);
 
 // ── Avaliação (cabeçalho + linhas) ──
@@ -3912,7 +3982,7 @@ function calcCustoNovo(){
   const icmsNovo=parseFloat(document.getElementById('cn-icms').value)||0;
   if(!custoNovo){document.getElementById('cn-preview').style.display='none';document.getElementById('cn-preview-cmv').style.display='none';document.getElementById('cn-btn-salvar').style.display='none';return;}
   const den=est+qtd;
-  const custoMed=den>0?((est*custoAtual)+(qtd*custoNovo))/den:custoNovo;
+  const custoMed=(custoAtual>0&&den>0)?((est*custoAtual)+(qtd*custoNovo))/den:custoNovo;
   if(isImp){
     document.getElementById('cn-novo-val').textContent=fR(parseFloat(custoMed.toFixed(4)));
     document.getElementById('cn-preview').style.display='block';
@@ -3922,7 +3992,7 @@ function calcCustoNovo(){
     const cmvAtual=calcCMV(p);
     const pNovo={tipo:tipoSel,custo:custoNovo,st:stNovo,ipi:ipiNovo,icms:icmsNovo};
     const cmvNovo=calcCMV(pNovo);
-    const cmvMedio=den>0?(est*cmvAtual+qtd*cmvNovo)/den:cmvNovo;
+    const cmvMedio=(cmvAtual>0&&den>0)?(est*cmvAtual+qtd*cmvNovo)/den:cmvNovo;
     document.getElementById('cn-cmv-novo').textContent=fR(cmvNovo);
     document.getElementById('cn-cmv-med').textContent=fR(parseFloat(cmvMedio.toFixed(4)));
     document.getElementById('cn-est-total').textContent=den+' un.';
