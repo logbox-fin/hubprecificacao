@@ -1101,7 +1101,7 @@ function _setLocal(k,v){_cache[k]=JSON.parse(JSON.stringify(v));try{localStorage
 function mostrarBloqueio(msg){let b=document.getElementById('sb-bloqueio');if(!b){b=document.createElement('div');b.id='sb-bloqueio';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b91c1c;color:#fff;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3);';document.body.appendChild(b);}b.innerHTML='⛔ '+msg+' &nbsp;<button onclick="location.reload()" style="margin-left:10px;padding:4px 12px;border-radius:6px;border:none;font-weight:700;cursor:pointer;">Recarregar</button>';}
 const LS={
   get:k=>{if(_cache[k]!==undefined)return JSON.parse(JSON.stringify(_cache[k]));try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
-  set:(k,v)=>{_setLocal(k,v);if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: esta alteração NÃO foi salva. Recarregue a página.','e');return;}sbPersist(k,v).catch(e=>{console.warn('Supabase sync error:',k,e);toast('⚠️ Falha ao salvar no servidor ('+k+'): '+(e?.message||e),'e');});}
+  set:(k,v)=>{_setLocal(k,v);if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: esta alteração NÃO foi salva. Recarregue a página.','e');return;}sbPersist(k,v).then(()=>{if(k==='lb_cmv_data'||k==='lb_clbs')cmvMedioAgendar();}).catch(e=>{console.warn('Supabase sync error:',k,e);toast('⚠️ Falha ao salvar no servidor ('+k+'): '+(e?.message||e),'e');});}
 };
 async function sbPersistMktItem(sku,mk,d){const isTktOrMga=mk==='tkt'||mk==='mga';const ps=LS.get('lb_p')||[];const p=ps.find(x=>x.sku===sku);const mcVal=p?calcMC(p,mk,d):null;const{error}=await SB.from('marketplace_dados').upsert({marketplace:mk,sku,preco:d.preco||0,frete:isTktOrMga?null:((d.frete!=null&&d.frete!==0)?d.frete:null),tar:isTktOrMga?null:(d.tar||0),reb:d.reb||0,ads:d.ads||0,mc:mcVal,mc_atualizada_em:mcVal!=null?new Date().toISOString():null,atualizado_por:(typeof CU!=='undefined'&&CU)?CU.user:null,atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});if(error)throw error;}
 const _histEnviados=new Set(); // ids temporários já enviados (evita reinserir o mesmo registro de histórico)
@@ -1121,7 +1121,7 @@ async function sbPersist(k,v){
   else if(k==='lb_cats'){if(!Array.isArray(v))return;for(const nome of v)await SB.from('categorias').upsert({nome},{onConflict:'nome'});}
   else if(k==='lb_obs'){if(typeof v!=='object')return;for(const[key,d]of Object.entries(v)){const parts=key.split('_');if(parts.length<2)continue;const mk=parts[0];const sku=parts.slice(1).join('_');await SB.from('observacoes').upsert({marketplace:mk,sku,tags:d.tags||[],nota:d.nota||'',atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});}}
   else if(k==='lb_clbs'){if(!Array.isArray(v))return;for(const cl of v)await SB.from('cmv_clbs').upsert({clb_id:cl.nome,nome:cl.nome,data_chegada:cl.data||null,ativo:true},{onConflict:'clb_id'});}
-  else if(k==='lb_cmv_skus'){if(!Array.isArray(v))return;await SB.from('cmv_skus').delete().neq('id',0);for(let i=0;i<v.length;i++)await SB.from('cmv_skus').upsert({sku:v[i],ordem:i},{onConflict:'sku'});}
+  else if(k==='lb_cmv_skus'){if(!Array.isArray(v))return;/* PRC-07: grava em lote e só tira o que saiu da lista (nunca apaga tudo) */if(!v.length)return;const{error:eU}=await SB.from('cmv_skus').upsert(v.map((sku,i)=>({sku,ordem:i})),{onConflict:'sku'});if(eU)throw new Error('lista do CMV não foi salva — '+eU.message);const{data:atuais,error:eS}=await SB.from('cmv_skus').select('sku');if(eS)return;const fica=new Set(v);const sobras=(atuais||[]).map(r=>r.sku).filter(x=>!fica.has(x));if(!sobras.length)return;if(sobras.length>5&&sobras.length>(atuais||[]).length/2){toast('⚠️ A lista do CMV na tela está bem menor que a do banco — não removi nada. Recarregue a página.','w');return;}const{error:eD}=await SB.from('cmv_skus').delete().in('sku',sobras);if(eD)throw new Error('não consegui tirar '+sobras.join(', ')+' da lista do CMV — '+eD.message);}
   else if(['lb_cmv_data','lb_order','lb_cmv_cols','lb_fiscal'].includes(k)){if(typeof v!=='object')return;await SB.from('config').upsert({chave:k,valor:v,atualizado_em:new Date().toISOString()},{onConflict:'chave'});}
 }
 async function sbLoad(){
@@ -1148,7 +1148,7 @@ async function sbLoad(){
     if(rCats.data?.length)_cache['lb_cats']=rCats.data.map(r=>r.nome);
     if(!rObs.error&&!(rObs.data||[]).length)_cache['lb_obs']={};
     if(rObs.data?.length){const obs={};rObs.data.forEach(r=>{obs[r.marketplace+'_'+r.sku]={tags:r.tags||[],nota:r.nota||''};});_cache['lb_obs']=obs;}
-    if(rClbs.data?.length)_cache['lb_clbs']=rClbs.data.map(r=>({nome:r.clb_id,data:r.data_chegada||null}));
+    if(rClbs.data?.length)_cache['lb_clbs']=rClbs.data.filter(r=>r.ativo!==false).map(r=>({nome:r.clb_id,data:r.data_chegada||null}));
     if(rCmvSkus.data?.length)_cache['lb_cmv_skus']=rCmvSkus.data.map(r=>r.sku);
     if(rConfig.data?.length)rConfig.data.forEach(c=>{
       if(c.chave==='lb_cmv_data'){
@@ -1356,8 +1356,8 @@ function toast(msg,type='ok'){const t=document.getElementById('toast');if(!t)ret
 // CÁLCULOS
 function calcCMV(p){const fc=getFC();const c=parseFloat(p.custo)||0,st=parseFloat(p.st)||0,ipi=(parseFloat(p.ipi)||0)/100,icms=(parseFloat(p.icms)||0)/100,temST=st>0,icmsZero=icms===0,pisPct=(fc.pisEntrada||9.25)/100;if(p.tipo==='Importado')return parseFloat(c.toFixed(4));// ICMS 0% trata igual ST (sem crédito ICMS na entrada)
 const usarRegST=temST||icmsZero;const pis=usarRegST?pisPct*(c+c*ipi):pisPct*(c-c*icms+c*ipi);return parseFloat((usarRegST?(c+st+c*ipi-pis):(c+c*ipi-pis-c*icms)).toFixed(4));}
-function cAj(p,frete,tarP,reb,adsP,preco){const fc=getFC();const base=calcCMV(p),fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;return parseFloat((base-fr*pisFr-(pr*tar-rb)*pisTr-(pr*ads)*pisAd).toFixed(4));}
-function cMarg(p,preco,frete,tarP,reb,adsP){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr),icmsBase=(parseFloat(p.icms)||0),temST=(parseFloat(p.st)||0)>0,icmsZero=!p.tipo==='Importado'&&icmsBase===0,icmsSaidaPct=(temST||(!p.tipo==='Importado'&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(p.tipo==='Importado'?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(icmsBase===0?(fc.icmsNacST||9.45)/100:(fc.icmsNacSem||18.5)/100)),icmsSaida=pr*icmsSaidaPct,pisSaida=(fc.pisSaida||9.25)/100*(pr-icmsSaida),ipiSaida=p.tipo==='Importado'?(pr*(parseFloat(p.ipi)||0)/100):0,mR=pr-aj-fr-(pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
+function cAj(p,frete,tarP,reb,adsP,preco){const fc=getFC();const base=calcCMV(p),fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;return parseFloat((base-fr*pisFr-Math.max(0,pr*tar-rb)*pisTr-(pr*ads)*pisAd).toFixed(4));}
+function cMarg(p,preco,frete,tarP,reb,adsP){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr),icmsBase=(parseFloat(p.icms)||0),temST=(parseFloat(p.st)||0)>0,icmsSaidaPct=(temST||(p.tipo!=='Importado'&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(p.tipo==='Importado'?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(icmsBase===0?(fc.icmsNacST||9.45)/100:(fc.icmsNacSem||18.5)/100)),icmsSaida=pr*icmsSaidaPct,pisSaida=(fc.pisSaida||9.25)/100*(pr-icmsSaida),ipiSaida=p.tipo==='Importado'?(pr*(parseFloat(p.ipi)||0)/100):0,mR=pr-aj-fr-Math.max(0,pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
 
 // === MARGEM DE CONTRIBUIÇÃO — cálculo centralizado p/ persistência (mesma fórmula da tela) ===
 // Roteamento de frete/tarifa por canal (usado na tela e na persistência — fonte única, sem duplicar fórmula)
@@ -1373,6 +1373,7 @@ function mktFreteTar(mk,d,p,pr){
 // Calcula a M.C.% exatamente como exibida na tela (inclui PV Médio c/ PIX pro Meli) — usado só p/ gravar no banco
 function calcMC(p,mk,d){
   if(!p||!d)return null;
+  if((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))return null; /* PRC-06 */
   const preco=parseFloat(d.preco)||0;
   if(!preco)return null;
   const{fr,tar}=mktFreteTar(mk,d,p,preco);
@@ -1554,13 +1555,13 @@ function rDash(){
   const chipEl=document.getElementById('dash-filtros-ativos');
   if(chipEl)chipEl.innerHTML=chips.map(ch=>`<span style="display:inline-block;background:var(--accent2);color:#fff;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;margin:2px;cursor:pointer;" onclick="document.getElementById('${ch.id}').value='';rDash()">✕ ${ch.lbl}</span>`).join('');
   function getMkList(){return f.mk?[f.mk]:['meli','shp','tkt','amz','mga'];}
-  function avgMkFilt(mk){const at=psFilt.filter(p=>p[mk]);const vs=at.map(p=>{const d=mkt[mk+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;let fr,tar,reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;if(mk==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(mk==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(mk==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(mk==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}const m=cMarg(p,pr,fr,tar,reb,ads);return m.p===''?null:m.p;}).filter(v=>v!==null);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgMkFilt(mk){const at=psFilt.filter(p=>p[mk]);const vs=at.map(p=>{if((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))return null;const d=mkt[mk+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;let fr,tar,reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;if(mk==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(mk==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(mk==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(mk==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}const m=cMarg(p,pr,fr,tar,reb,ads);return m.p===''?null:m.p;}).filter(v=>v!==null);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
   const mks=getMkList();
   const imp=psFilt.filter(p=>p.tipo==='Importado'),nac=psFilt.filter(p=>p.tipo==='Nacional'||p.tipo==='Terceiro Importado');
   const tm=psFilt.filter(p=>p.meli).length,ts=psFilt.filter(p=>p.shp).length,ta=psFilt.filter(p=>p.amz).length;
   function getMktFreteTar(k,d,p,pr){let fr,tar;if(k==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(k==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(k==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(k==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}return{fr,tar};}
-  function avgTipo(tipo){const at=psFilt.filter(p=>p.tipo===tipo);const vs=[];at.forEach(p=>{mks.forEach(k=>{if(!p[k])return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
-  function avgGeral(){const vs=[];psFilt.forEach(p=>{mks.forEach(k=>{if(!p[k])return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgTipo(tipo){const at=psFilt.filter(p=>p.tipo===tipo);const vs=[];at.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgGeral(){const vs=[];psFilt.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
   const amMeli=avgMkFilt('meli'),amShp=avgMkFilt('shp'),amAmz=avgMkFilt('amz'),amMga=avgMkFilt('mga');
   const amImp=avgTipo('Importado'),amNac=avgTipo('Nacional'),amGeral=avgGeral();
   const isQtd=f.metrica==='qtd';
@@ -1580,7 +1581,7 @@ function rDash(){
   if(dm2)dm2.innerHTML=mkCards.map(x=>{const mg=isQtd?x.ativos:(x.avg===null?'—':fn(x.avg)+'%');const col=isQtd?'var(--text)':x.avg===null?'var(--text3)':x.avg<15?'var(--red)':x.avg<18?'var(--yellow)':'var(--green)';const bar=isQtd?0:x.avg===null?0:Math.min(100,x.avg/30*100);return`<div class="sc" style="background:${x.bg};"><div class="sc-l" style="color:${x.dot};">${x.lbl}</div><div style="font-size:36px;font-weight:700;color:${col};margin:8px 0;">${mg}</div><div style="background:#e5e7eb;border-radius:4px;height:6px;margin-bottom:8px;"><div style="background:${col};height:6px;border-radius:4px;width:${bar}%;"></div></div><div class="sc-s" style="color:${x.dot};">${x.ativos} produtos ativos</div></div>`;}).join('');
   const marcasDash=[...new Set(psFilt.map(p=>p.marca).filter(Boolean))].sort();
   const dmarcas=document.getElementById('dash-marcas');
-  if(dmarcas){if(!marcasDash.length){dmarcas.innerHTML='<div class="tmu tsm" style="grid-column:1/-1;">Nenhuma marca encontrada.</div>';return;}dmarcas.innerHTML=marcasDash.map(marca=>{const mps=psFilt.filter(p=>p.marca===marca);const vs=[];mps.forEach(p=>{mks.forEach(k=>{if(!p[k])return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const fr=k==='meli'?fM(p.peso,pr):(parseFloat(d.frete)||0);const m=cMarg(p,pr,fr,d.tar,d.reb,d.ads);if(m.p!=='')vs.push(m.p);});});const avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;const col=avg===null?'var(--text3)':avg<0?'#111':avg<(getFC().mgAmarelo||15)?'var(--red)':avg<(getFC().mgVerde||18)?'var(--yellow)':'var(--green)';const mgS=isQtd?mps.length:(avg===null?'—':fn(avg)+'%');const mgL=isQtd?'produtos':'margem média';return`<div class="sc" style="border-left:3px solid ${col};"><div class="sc-l">${marca}</div><div class="sc-v" style="color:${col};font-size:20px;">${mgS}</div><div class="sc-s">${mps.length} produto(s) · ${mgL}</div></div>`;}).join('');}
+  if(dmarcas){if(!marcasDash.length){dmarcas.innerHTML='<div class="tmu tsm" style="grid-column:1/-1;">Nenhuma marca encontrada.</div>';return;}dmarcas.innerHTML=marcasDash.map(marca=>{const mps=psFilt.filter(p=>p.marca===marca);const vs=[];mps.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const fr=k==='meli'?fM(p.peso,pr):(parseFloat(d.frete)||0);const m=cMarg(p,pr,fr,d.tar,d.reb,d.ads);if(m.p!=='')vs.push(m.p);});});const avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;const col=avg===null?'var(--text3)':avg<0?'#111':avg<(getFC().mgAmarelo||15)?'var(--red)':avg<(getFC().mgVerde||18)?'var(--yellow)':'var(--green)';const mgS=isQtd?mps.length:(avg===null?'—':fn(avg)+'%');const mgL=isQtd?'produtos':'margem média';return`<div class="sc" style="border-left:3px solid ${col};"><div class="sc-l">${marca}</div><div class="sc-v" style="color:${col};font-size:20px;">${mgS}</div><div class="sc-s">${mps.length} produto(s) · ${mgL}</div></div>`;}).join('');}
 }
 
 // FRETE MELI MODAL
@@ -1644,9 +1645,9 @@ function rowB(p){
 // MARCAS E CATEGORIAS
 function renderMarcasCats(){const marcas=LS.get('lb_marcas')||[],cats=LS.get('lb_cats')||[];const lm=document.getElementById('lista-marcas'),lc=document.getElementById('lista-cats');if(lm)lm.innerHTML=marcas.map((m,i)=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span style="flex:1;font-size:12px;">${m}</span><button class="btn btn-sm btn-d" onclick="delMarca(${i})">×</button></div>`).join('');if(lc)lc.innerHTML=cats.map((m,i)=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span style="flex:1;font-size:12px;">${m}</span><button class="btn btn-sm btn-d" onclick="delCat(${i})">×</button></div>`).join('');const sm=document.getElementById('fp-marca'),sc=document.getElementById('fp-cat');if(sm)sm.innerHTML='<option value="">Selecione...</option>'+marcas.map(m=>`<option value="${m}">${m}</option>`).join('');if(sc)sc.innerHTML='<option value="">Selecione...</option>'+cats.map(m=>`<option value="${m}">${m}</option>`).join('');}
 function addMarca(){const v=prompt('Nome da nova marca:');if(!v||!v.trim())return;const m=LS.get('lb_marcas')||[];m.push(v.trim().toUpperCase());LS.set('lb_marcas',m);renderMarcasCats();toast('Marca adicionada!');}
-function delMarca(i){if(!confirm('Excluir?'))return;const m=LS.get('lb_marcas')||[];m.splice(i,1);LS.set('lb_marcas',m);renderMarcasCats();}
+async function delMarca(i){const m=LS.get('lb_marcas')||[];const nome=m[i];if(nome===undefined)return;if(!confirm('Excluir a marca '+nome+' da lista?\n\nOs produtos que já usam essa marca não mudam.'))return;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi excluído.','e');return;}const{error}=await SB.from('marcas').delete().eq('nome',nome);if(error){toast('Erro ao excluir a marca no banco: '+error.message,'e');return;}m.splice(i,1);_cache['lb_marcas']=m;try{localStorage.setItem('lb_marcas',JSON.stringify(m));}catch(e){}renderMarcasCats();toast('Marca excluída.');}
 function addCat(){const v=prompt('Nome da nova categoria:');if(!v||!v.trim())return;const m=LS.get('lb_cats')||[];m.push(v.trim().toUpperCase());LS.set('lb_cats',m);renderMarcasCats();toast('Categoria adicionada!');}
-function delCat(i){if(!confirm('Excluir?'))return;const m=LS.get('lb_cats')||[];m.splice(i,1);LS.set('lb_cats',m);renderMarcasCats();}
+async function delCat(i){const m=LS.get('lb_cats')||[];const nome=m[i];if(nome===undefined)return;if(!confirm('Excluir a categoria '+nome+' da lista?\n\nOs produtos que já usam essa categoria não mudam.'))return;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi excluído.','e');return;}const{error}=await SB.from('categorias').delete().eq('nome',nome);if(error){toast('Erro ao excluir a categoria no banco: '+error.message,'e');return;}m.splice(i,1);_cache['lb_cats']=m;try{localStorage.setItem('lb_cats',JSON.stringify(m));}catch(e){}renderMarcasCats();toast('Categoria excluída.');}
 // MODAL PRODUTO — Bug 1 (delete Supabase) + Bug 2 (histórico correto) + Magalu
 let ePid=null,oProd=null;
 function openPM(id){
@@ -1674,6 +1675,7 @@ function openPM(id){
     renderMarcasCats();
   }
   const btn=document.getElementById('btn-del-prod');if(btn)btn.style.display=id?'inline-flex':'none';
+  setTimeout(ajustarCampoST,60);
   document.getElementById('mprod').classList.add('open');
 }
 
@@ -1760,7 +1762,9 @@ async function _trocaExecutar(){
   try{const act=document.querySelector('.screen.active');if(act)nav(act.id.replace('screen-',''));}catch(e){}
   toast('✅ SKU trocado: '+antigo+' → '+novo+(imp?' (também no Hub de Importação)':'')+'. Os outros campos ainda não foram salvos — clique em Salvar Produto se alterou algo mais.');
 }
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='fps')trocaSkuCheck();});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fps')trocaSkuCheck();if(e.target&&e.target.id==='fpt')ajustarCampoST();});
+/* PRC-10: em produto Importado o campo ST fica bloqueado */
+function ajustarCampoST(){const t=document.getElementById('fpt'),st=document.getElementById('fpst');if(!t||!st)return;const imp=t.value==='Importado';if(imp&&(parseFloat(st.value)||0)>0){toast('Produto Importado não tem ST: o campo ST foi zerado.','w');st.value='';}st.disabled=imp;st.title=imp?'Importado não tem ST':'';}
 function saveProd(){const _cuCb=window._cuAposSalvar;
   if(!CU){toast('Sessão inválida','e');return;}
   const sku=document.getElementById('fps').value.trim();
@@ -1780,6 +1784,7 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
   const custo_val=parseFloat(document.getElementById('fpc').value);
   if(!isNaN(custo_val)&&custo_val<0)erros.push('Custo não pode ser negativo');
   if(peso<0)erros.push('Peso não pode ser negativo');
+  if(tipo==='Importado'&&(parseFloat(document.getElementById('fpst').value)||0)>0)erros.push('Produto Importado não tem ST — deixe o campo ST zerado'); /* PRC-10 */
   if(erros.length){toast(erros[0],'e');return;}
   if(!ePid){const ps=LS.get('lb_p')||[];if(ps.find(x=>x.sku===sku)){toast('SKU já cadastrado: '+sku,'e');return;}}
   function safeFloat(id,def=0){const v=parseFloat(document.getElementById(id)?document.getElementById(id).value:def);return isNaN(v)||v<0?def:v;}
@@ -1900,7 +1905,8 @@ function rowM(p,mk){
   const rebCell=editCell('reb-'+mk+'-'+p.sku,d.reb||0,'val','reb','80px','col-tarifa');
   const modCell=isMga?`<td class="tdc"><select style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--r);font-family:var(--font);background:var(--bg2);" onchange="setMgaMod('${p.sku}',this.value)" id="mod-mga-${p.sku}"><option value="coleta" ${(d.mgaMod||'coleta')==='coleta'?'selected':''}>Coleta</option><option value="full" ${d.mgaMod==='full'?'selected':''}>Full</option></select></td>`:'';  // Calcular MC com PV Médio (linha principal)
   const aj=cAj(p,frete,tar,reb,ads,precoCalc);
-  const m=cMarg(p,precoCalc,frete,tar,reb,ads),mC=mc(m.p);
+  const _sp=(mk==='meli'||mk==='mga')&&preco>0&&!(parseFloat(p.peso)>0); /* PRC-06 */
+  const m0=cMarg(p,precoCalc,frete,tar,reb,ads),m=_sp?{r:'',p:''}:m0,mC=_sp?'':mc(m.p);
   const tarRMed=precoCalc?(precoCalc*tar/100-reb):0;
   const adsRMed=precoCalc?(precoCalc*ads/100):0;
   // Linhas extras PIX
@@ -1947,7 +1953,7 @@ function rowM(p,mk){
   }
   const arrowCell=isMeli?(pixD.desc?`<td class="tdc" style="cursor:pointer;font-size:14px;color:var(--accent2);font-weight:700;" id="pix-arrow-${p.sku}" onclick="togglePixRows('${p.sku}')">▶</td>`:'<td></td>'):'';
   const pvPixCell=isMeli?`<td class="tdc" id="pv-pix-${p.sku}" style="background:#fef9c3;color:#a16207;font-weight:700;">${preco&&pixD.desc?fR(precoPix):'—'}</td>`:'';
-  return`<tr id="mr-${mk}-${p.sku}" data-sku="${p.sku}">${arrowCell}<td class="tdc" onclick="openDet('${p.sku}','${mk}')" style="cursor:pointer;text-decoration:underline dotted;color:var(--accent2);font-weight:700;">${p.sku}</td><td class="tdc" style="cursor:pointer;" onclick="openGrafCusto('${p.sku}','${mk}')" title="Ver histórico de custo">${p.tipo==='Nacional'||p.tipo==='Terceiro Importado'?fR(cmvNac):fR(p.custo)}</td><td class="tdc col-aj" id="aj-${mk}-${p.sku}">${fR(aj)}</td>${editCell('pr-'+mk+'-'+p.sku,d.preco||0,'val','preco','90px','col-preco')}${pvPixCell}${fCell}${tarCell}<td class="tdc col-tarifa" id="tr-${mk}-${p.sku}">${preco&&tar?fR(tarR):'—'}</td>${rebCell}${editCell('ads-'+mk+'-'+p.sku,d.ads||0,'pct','ads','64px','col-ads')}<td class="tdc col-ads" id="ar-${mk}-${p.sku}">${preco&&ads?fR(adsR):'—'}</td><td class="tdc col-mg ${mC}" id="mgR-${mk}-${p.sku}">${m.r===''?'—':fR(m.r)}</td><td class="tdc col-mg ${mC}" id="mgP-${mk}-${p.sku}" style="cursor:pointer;text-decoration:underline dotted;" data-mgsku="${p.sku}" data-mgmk="${mk}" onclick="openMgDetail(this.dataset.mgsku,this.dataset.mgmk)" title="Ver detalhes da margem">${m.p===''?'—':pc(m.p)}</td>${modCell}${obsCell}</tr>`+pixRowsHtml;
+  return`<tr id="mr-${mk}-${p.sku}" data-sku="${p.sku}">${arrowCell}<td class="tdc" onclick="openDet('${p.sku}','${mk}')" style="cursor:pointer;text-decoration:underline dotted;color:var(--accent2);font-weight:700;">${p.sku}</td><td class="tdc" style="cursor:pointer;" onclick="openGrafCusto('${p.sku}','${mk}')" title="Ver histórico de custo">${p.tipo==='Nacional'||p.tipo==='Terceiro Importado'?fR(cmvNac):fR(p.custo)}</td><td class="tdc col-aj" id="aj-${mk}-${p.sku}">${fR(aj)}</td>${editCell('pr-'+mk+'-'+p.sku,d.preco||0,'val','preco','90px','col-preco')}${pvPixCell}${fCell}${tarCell}<td class="tdc col-tarifa" id="tr-${mk}-${p.sku}">${preco&&tar?fR(tarR):'—'}</td>${rebCell}${editCell('ads-'+mk+'-'+p.sku,d.ads||0,'pct','ads','64px','col-ads')}<td class="tdc col-ads" id="ar-${mk}-${p.sku}">${preco&&ads?fR(adsR):'—'}</td><td class="tdc col-mg ${mC}" id="mgR-${mk}-${p.sku}">${m.r===''?'—':fR(m.r)}</td><td class="tdc col-mg ${mC}" id="mgP-${mk}-${p.sku}" style="cursor:pointer;text-decoration:underline dotted;" data-mgsku="${p.sku}" data-mgmk="${mk}" onclick="openMgDetail(this.dataset.mgsku,this.dataset.mgmk)" title="${_sp?'Sem peso: preencha o peso no cadastro para calcular o frete e a margem':'Ver detalhes da margem'}">${_sp?'⚠ sem peso':(m.p===''?'—':pc(m.p))}</td>${modCell}${obsCell}</tr>`+pixRowsHtml;
 }
 
 function ativaEdit(cellId,field,sku,mk,fmt){
@@ -1977,16 +1983,17 @@ function lU(sku,mk){
   const precoCalc=mk==='meli'?precoMedio:preco;
   const aj=cAj(p,frete,tar,reb,ads,precoCalc);
   const m=cMarg(p,precoCalc,frete,tar,reb,ads),mC=mc(m.p);
+  const semPeso=(mk==='meli'||mk==='mga')&&preco>0&&!(parseFloat(p.peso)>0); /* PRC-06 */
   const elAJ=document.getElementById('aj-'+mk+'-'+sku);if(elAJ)elAJ.textContent=fR(aj);
   const eR=document.getElementById('mgR-'+mk+'-'+sku),eP=document.getElementById('mgP-'+mk+'-'+sku);
   const eTR=document.getElementById('tr-'+mk+'-'+sku),eAR=document.getElementById('ar-'+mk+'-'+sku);
   const eFR=document.getElementById((mk==='tkt'||mk==='amz'||mk==='mga')?'cell-fr-'+mk+'-'+sku:'fr-'+mk+'-'+sku);
   const eTarCell=document.getElementById('cell-tar-'+mk+'-'+sku);
-  if(eR){eR.textContent=m.r===''?'—':fR(m.r);eR.className='tdc col-mg '+mC;}
-  if(eP){eP.textContent=m.p===''?'—':pc(m.p);eP.className='tdc col-mg '+mC;}
+  if(eR){eR.textContent=(semPeso||m.r==='')?'—':fR(m.r);eR.className='tdc col-mg '+(semPeso?'':mC);eR.title=semPeso?'Sem peso: preencha o peso no cadastro para calcular o frete e a margem':'';}
+  if(eP){eP.textContent=semPeso?'⚠ sem peso':(m.p===''?'—':pc(m.p));eP.className='tdc col-mg '+(semPeso?'':mC);eP.title=semPeso?'Sem peso: preencha o peso no cadastro para calcular o frete e a margem':'';}
   if(eTR)eTR.textContent=preco&&tar?fR((preco*tar/100)-reb):'—';
   if(eAR)eAR.textContent=preco&&ads?fR(preco*ads/100):'—';
-  if(eFR&&(mk==='meli'||mk==='shp'||mk==='tkt'||mk==='mga'))eFR.textContent=preco?fR(frete):'—';
+  if(eFR&&(mk==='meli'||mk==='shp'||mk==='tkt'||mk==='mga'))eFR.textContent=semPeso?'⚠ sem peso':(preco?fR(frete):'—');
   if(eTarCell&&(mk==='shp'||mk==='tkt'||mk==='mga'))eTarCell.textContent=preco?pc(tar):'—';
   // Atualizar dashboard se estiver visível
   const dashScreen=document.getElementById('screen-dash');
@@ -2132,7 +2139,15 @@ function openDet(sku,mk){
   const ipiPct=p.tipo==='Importado'?(parseFloat(p.ipi)||0)/100:0;
   const pisSaidaPct=(fc3.pisSaida||9.25)/100*(1-icmsSaidaPct);
   const denominador=1-icmsSaidaPct-ipiPct-(tar/100)-(ads/100)-pisSaidaPct;
-  const breakEven=denominador>0?aj/denominador:0;
+  /* PRC-05: preço mínimo = menor preço com margem ≥ 0, usando o MESMO frete/tarifa da grade (frete por faixa de cada marketplace) */
+  const _mgEm=(x)=>{const ft=mktFreteTar(mk,d,p,x);return cMarg(p,x,ft.fr,ft.tar,reb,ads).r;};
+  let breakEven=0;
+  if(!((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))){
+    let hi=Math.max(10,preco||0,(denominador>0?aj/denominador:0)*1.5);let n=0;
+    while(_mgEm(hi)<0&&n<20){hi*=2;n++;}
+    if(_mgEm(hi)>=0){let lo=0;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(_mgEm(mid)>=0)hi=mid;else lo=mid;}
+      let x=Math.round(hi*100)/100;for(let k=0;k<50&&_mgEm(x)<0;k++)x=Math.round((x+0.01)*100)/100;breakEven=x;}
+  }
   const markup=aj>0&&preco>0?(preco/aj-1)*100:0;
   const se=(id,v)=>{try{const el=document.getElementById(id);if(el)el.textContent=String(v??'—');}catch(e){}};
   se('det-nome',p.nome||p.sku);se('det-sku',p.sku);se('det-ncm',p.ncm||'—');
@@ -2295,6 +2310,31 @@ function calcCmvMed(sku,clbs){
   });
   return hasAny?parseFloat(cmvAtual.toFixed(4)):null;
 }
+// Média ponderada para o STOKBOX: grava em cmv_medio_ponderado a média acumulada de cada SKU até cada container.
+// Não muda nenhum cálculo da tela — só publica o mesmo número que a tela do CMV já mostra.
+let _cmvMedioTimer=null;
+function cmvMedioAgendar(){clearTimeout(_cmvMedioTimer);_cmvMedioTimer=setTimeout(()=>{cmvMedioGravar().catch(e=>{console.warn('cmv_medio_ponderado:',e);toast('⚠️ A média ponderada do CMV não foi atualizada para o STOKBOX: '+(e?.message||e),'e');});},3000);}
+async function cmvMedioGravar(){
+  if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO)return;
+  const allD=LS.get('lb_cmv_data')||{},clbs=LS.get('lb_clbs')||[];
+  if(!clbs.length)return;
+  const clbsOrd=[...clbs].sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+  const novas={};
+  Object.keys(allD).forEach(sku=>{const pData=allD[sku]||{};
+    clbsOrd.forEach((c,i)=>{const d=pData[c.nome];if(!d||!(parseFloat(d.cmv)>0))return;
+      const med=calcCmvMed(sku,clbsOrd.slice(0,i+1));if(med==null)return;
+      novas[sku+'|'+c.nome]={sku,clb_id:c.nome,data_chegada:c.data||null,cmv_container:parseFloat(d.cmv),cmv_medio:med};});});
+  const{data:atuais,error:eL}=await SB.from('cmv_medio_ponderado').select('sku,clb_id,data_chegada,cmv_container,cmv_medio');
+  if(eL)throw eL;
+  const velhas={};(atuais||[]).forEach(r=>{velhas[r.sku+'|'+r.clb_id]=r;});
+  const n4=x=>x==null?null:Math.round(parseFloat(x)*10000)/10000;
+  const quem=(typeof CU!=='undefined'&&CU)?CU.user:null,agora=new Date().toISOString();
+  const grava=Object.entries(novas).filter(([k,r])=>{const v=velhas[k];return!v||n4(v.cmv_medio)!==n4(r.cmv_medio)||n4(v.cmv_container)!==n4(r.cmv_container)||(v.data_chegada||null)!==(r.data_chegada||null);}).map(([k,r])=>({...r,gravado_em:agora,gravado_por:quem}));
+  const tirar=Object.keys(velhas).filter(k=>!novas[k]).map(k=>velhas[k]);
+  if(tirar.length&&Object.keys(novas).length===0)return; // nunca apaga tudo por causa de uma tela vazia
+  for(let i=0;i<grava.length;i+=200){const{error}=await SB.from('cmv_medio_ponderado').upsert(grava.slice(i,i+200),{onConflict:'sku,clb_id'});if(error)throw error;}
+  for(const r of tirar){const{error}=await SB.from('cmv_medio_ponderado').delete().eq('sku',r.sku).eq('clb_id',r.clb_id);if(error)throw error;}
+}
 function openCmvProd(sku,clb){const allD=LS.get('lb_cmv_data')||{};const d=(allD[sku]||{})[clb]||{};const med=calcCmvMed(sku,LS.get('lb_clbs')||[]);
 document.getElementById('cmv-prod-sku').textContent=sku;
 document.getElementById('cmv-prod-clb').textContent=clb;
@@ -2334,7 +2374,7 @@ function calcCmvModal(){
   });
   document.getElementById('cmv-prod-med').textContent=fR(parseFloat(cmvAtual.toFixed(4)));
 }
-function saveCmvProd(){const sku=document.getElementById('cmv-prod-sku').textContent,clb=document.getElementById('cmv-prod-clb').textContent;{const _c0=((LS.get('lb_cmv_data')||{})[sku]||{})[clb];if(_c0&&_c0.hub){toast('Célula vinculada ao Hub: corrija lá e use Atualizar','e');return;}}const qtd=parseFloat(document.getElementById('cmv-qtd').value)||0,cv=parseFloat(document.getElementById('cmv-valor').value)||0,est=parseFloat(document.getElementById('cmv-estoque').value)||0;const allD=LS.get('lb_cmv_data')||{};if(!allD[sku])allD[sku]={};const ant=allD[sku][clb]?allD[sku][clb].cmv:null;allD[sku][clb]={qtd,cmv:cv,est,cmvAnt:ant||cv};LS.set('lb_cmv_data',allD);cM('mod-cmv-prod');rCmv();toast('CMV salvo!');}
+async function saveCmvProd(){const sku=document.getElementById('cmv-prod-sku').textContent,clb=document.getElementById('cmv-prod-clb').textContent;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi salvo. Recarregue a página.','e');return;}/* PRC-08: relê o CMV do banco antes de gravar, para não desfazer o que outra pessoa importou */let allD;try{const r=await SB.from('config').select('valor').eq('chave','lb_cmv_data').maybeSingle();if(r.error)throw r.error;allD=cmvNormalizarData((r.data&&r.data.valor)||{});}catch(e){toast('⛔ Não consegui reler o CMV do banco. Nada foi salvo — tente de novo.','e');return;}{const _c0=(allD[sku]||{})[clb];if(_c0&&_c0.hub){toast('Célula vinculada ao Hub: corrija lá e use Atualizar','e');return;}}const qtd=parseFloat(document.getElementById('cmv-qtd').value)||0,cv=parseFloat(document.getElementById('cmv-valor').value)||0,est=parseFloat(document.getElementById('cmv-estoque').value)||0;if(!allD[sku])allD[sku]={};const ant=allD[sku][clb]?allD[sku][clb].cmv:null;allD[sku][clb]={qtd,cmv:cv,est,cmvAnt:ant||cv};LS.set('lb_cmv_data',allD);cM('mod-cmv-prod');rCmv();toast('CMV salvo!');}
 function rCmvImp(){
   const ps=LS.get('lb_p')||[];
   const clbs=LS.get('lb_clbs')||[];
@@ -2371,7 +2411,7 @@ function abrirOrganizador(){renderOrgTabela();document.getElementById('mod-organ
 function renderOrgTabela(){const clbs=LS.get('lb_clbs')||[];const el=document.getElementById('org-tabela');if(!el)return;if(!clbs.length){el.innerHTML='<div class="tmu tsm">Nenhum container cadastrado.</div>';return;}el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th class="th-sku" style="text-align:left;">Container</th><th class="th-sku">Data Chegada</th><th class="th-sku">Ações</th></tr></thead><tbody>${clbs.map((c,i)=>`<tr><td class="tdl"><strong>${c.nome}</strong></td><td class="tdc">${c.data?c.data.split('-').reverse().join('/'):'—'}</td><td class="tdc"><button class="btn btn-sm btn-d" onclick="delClb('${c.nome}')">Excluir</button></td></tr>`).join('')}</tbody></table>`;}
 function orgNovoClb(){document.getElementById('clb-nome').value='';document.getElementById('clb-data').value='';document.getElementById('mod-clb-title').textContent='Novo Container';document.getElementById('mod-clb').classList.add('open');}
 function saveClb(){const nome=(document.getElementById('clb-nome').value||'').trim().toUpperCase();const data=document.getElementById('clb-data').value;if(!nome){toast('Informe o nome do container','e');return;}const clbs=LS.get('lb_clbs')||[];if(clbs.find(c=>c.nome===nome)){toast('Container já existe','e');return;}clbs.push({nome,data:data||null});LS.set('lb_clbs',clbs);cM('mod-clb');renderOrgTabela();rCmv();toast('Container salvo!');}
-function delClb(nome){if(!confirm('Excluir container '+nome+'?'))return;LS.set('lb_clbs',(LS.get('lb_clbs')||[]).filter(c=>c.nome!==nome));renderOrgTabela();rCmv();}
+async function delClb(nome){if(!confirm('Excluir container '+nome+'?\n\nEle sai da lista do CMV (fica guardado no banco como inativo; os CMVs já lançados não são apagados).'))return;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi excluído.','e');return;}/* PRC-09: marca como inativo no banco (antes só sumia da tela e voltava ao recarregar) */const{error}=await SB.from('cmv_clbs').update({ativo:false}).eq('clb_id',nome);if(error){toast('Erro ao excluir o container no banco: '+error.message,'e');return;}_cache['lb_clbs']=(LS.get('lb_clbs')||[]).filter(c=>c.nome!==nome);try{localStorage.setItem('lb_clbs',JSON.stringify(_cache['lb_clbs']));}catch(e){}renderOrgTabela();rCmv();toast('Container '+nome+' excluído.');}
 
 // ADMIN
 function rAdmin(){if(!CU||CU.perfil!=='admin')return;const us=LS.get('lb_u')||[];const el=document.getElementById('alist');if(!el)return;el.innerHTML=us.map(u=>`<div class="uc"><div class="sb-av" style="background:${u.perfil==='admin'?'#1f6feb':'#6d28d9'};min-width:36px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">${u.nome.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()}</div><div style="flex:1;"><div style="font-weight:700;font-size:13px;">${u.nome}</div><div class="tsm tmu">${u.user} · ${u.perfil==='admin'?'Admin':Array.isArray(u.perfil)?'Personalizado':'—'}</div></div><button class="btn btn-sm" onclick="openUM(${u.id})">Editar</button></div>`).join('');}
@@ -2588,7 +2628,7 @@ async function hubImpLerCmvFresco(){
   const[rc,rs,rl]=await Promise.all([
     SB.from('config').select('valor').eq('chave','lb_cmv_data').maybeSingle(),
     SB.from('cmv_skus').select('sku,ordem').order('ordem',{ascending:true}),
-    SB.from('cmv_clbs').select('clb_id,nome,data_chegada')]);
+    SB.from('cmv_clbs').select('clb_id,nome,data_chegada').neq('ativo',false)]);
   if(rc.error)throw rc.error;if(rs.error)throw rs.error;if(rl.error)throw rl.error;
   return{data:cmvNormalizarData((rc.data&&rc.data.valor)||{}),skus:(rs.data||[]).map(r=>r.sku),clbs:(rl.data||[]).map(r=>({nome:r.clb_id,data:r.data_chegada||null}))};
 }
@@ -2831,7 +2871,7 @@ async function hubImpConfirmar(){
       const est=(S.modo==='atualizar'&&ant)?(parseFloat(ant.est)||0):L.est;
       data[L.alvo][S.cont.nome]={qtd:L.qtd,cmv:L.custo,est,cmvAnt:(ant&&ant.cmv)?ant.cmv:L.custo,hub:{cid:S.cont.id,sku_hub:L.skuHub,em:agora,por:quem}};
     });
-    if(grava.length){const{error}=await SB.from('config').upsert({chave:'lb_cmv_data',valor:data,atualizado_em:agora},{onConflict:'chave'});if(error)throw error;}
+    if(grava.length){const{error}=await SB.from('config').upsert({chave:'lb_cmv_data',valor:data,atualizado_em:agora},{onConflict:'chave'});if(error)throw error;cmvMedioAgendar();}
     const novos=[...new Set(S.linhas.filter(L=>!L.ignorar&&L.alvo).map(L=>L.alvo))].filter(s=>!fr.skus.includes(s));
     let ordem=fr.skus.length;
     for(const s of novos){const{error}=await SB.from('cmv_skus').upsert({sku:s,ordem:ordem++},{onConflict:'sku'});if(error)throw error;}
@@ -4068,6 +4108,7 @@ async function sbSalvarCmvNacionais(prods){
 (async()=>{
   await sbLoad();
   initData();
+  setTimeout(()=>{try{cmvMedioAgendar();}catch(e){}},4000);
   // Detectar sessão salva (opcional: manter usuário logado)
   const savedUser=null; // sem auto-login por segurança
   if(savedUser){
