@@ -2632,6 +2632,43 @@ async function hubImpLerCmvFresco(){
   if(rc.error)throw rc.error;if(rs.error)throw rs.error;if(rl.error)throw rl.error;
   return{data:cmvNormalizarData((rc.data&&rc.data.valor)||{}),skus:(rs.data||[]).map(r=>r.sku),clbs:(rl.data||[]).map(r=>({nome:r.clb_id,data:r.data_chegada||null}))};
 }
+/* Entrada de NF: estoque antes da nota.
+   - Entrada com data de HOJE: estoque de agora, igual ao STOKBOX (soma dos canais em estoque_atual), com aviso quando o Magis5 subiu hoje.
+   - Entrada com data ANTIGA: começo daquele dia + NFs já aplicadas no Hub com a mesma data de entrada (menos a própria nota). */
+async function cuEstoque(skus,data,refId){
+  const out={};skus=[...new Set((skus||[]).filter(Boolean))];if(!skus.length||!data)return out;
+  if(data===td()){
+    const{data:rows,error}=await SB.from('estoque_atual').select('sku,saldo').in('sku',skus);
+    if(error)throw error;
+    skus.forEach(k=>{out[k]={saldo:0,fonte:'dia1',modo:'agora',avisos:[]};});
+    (rows||[]).forEach(r=>{if(out[r.sku])out[r.sku].saldo+=parseFloat(r.saldo)||0;});
+    const ini=data+'T00:00:00-03:00';
+    try{
+      const[hoje,...antes]=await Promise.all([
+        SB.from('estoque_snapshots').select('sku,saldo,lido_em').in('sku',skus).eq('canal','magis5_proprio').gte('lido_em',ini).order('lido_em',{ascending:true}).limit(5000),
+        ...skus.map(k=>SB.from('estoque_snapshots').select('saldo').eq('sku',k).eq('canal','magis5_proprio').lt('lido_em',ini).order('lido_em',{ascending:false}).limit(1).maybeSingle())]);
+      const prev={};skus.forEach((k,i)=>{const r=antes[i];prev[k]=(r&&!r.error&&r.data)?parseFloat(r.data.saldo)||0:null;});
+      ((hoje&&hoje.data)||[]).forEach(r=>{const v=parseFloat(r.saldo)||0,a=prev[r.sku];
+        if(a!=null&&v-a>=5){const h=new Date(r.lido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});out[r.sku].avisos.push({t:'w',m:'Magis5 subiu +'+Math.round(v-a)+' hoje às '+h+' — confira se essa entrada já é desta NF'});}
+        prev[r.sku]=v;});
+    }catch(e){console.warn('aviso de entrada Magis5:',e);}
+    try{const{data:ap}=await SB.from('custo_aplicacoes').select('sku,qtd,ref_id,ref_nome').in('sku',skus).eq('data_ref',data).is('desfeita_em',null);
+      (ap||[]).forEach(a=>{if(refId&&a.ref_id===refId)return;out[a.sku].avisos.push({t:'i',m:(a.ref_nome||'Outra NF').split(' · ')[0]+' (+'+Math.round(parseFloat(a.qtd)||0)+') já aplicada hoje no Hub — se ainda não entrou no Magis5, some ao estoque'});});}catch(e){}
+    return out;
+  }
+  const base=await hubImpEstoque(skus,data);
+  skus.forEach(k=>{const r=base[k];out[k]={saldo:(r&&r.fonte==='dia1')?r.saldo:0,fonte:r?r.fonte:null,modo:'dia',avisos:[]};});
+  const{data:ap,error}=await SB.from('custo_aplicacoes').select('sku,qtd,ref_id,ref_nome').in('sku',skus).eq('data_ref',data).is('desfeita_em',null);
+  if(error)throw error;
+  (ap||[]).forEach(a=>{if(refId&&a.ref_id===refId)return;const q=parseFloat(a.qtd)||0;if(!q)return;const o=out[a.sku];o.saldo+=q;o.fonte='dia1';o.avisos.push({t:'i',m:'inclui '+(a.ref_nome||'outra NF').split(' · ')[0]+' (+'+Math.round(q)+')'});});
+  return out;
+}
+function cuAplicarEst(L,r){L.est=r?(r.fonte==='dia1'?r.saldo:0):0;L.estFonte=r?r.fonte:null;L.estModo=r?r.modo:null;L.estAvisos=r?r.avisos:[];}
+async function cuEstLinhas(linhas,data,refId,pular){
+  const alvos=[...new Set(linhas.filter(L=>L.alvo&&!(pular&&pular(L))).map(L=>L.alvo))];if(!alvos.length||!data)return;
+  const e=await cuEstoque(alvos,data,refId);
+  linhas.forEach(L=>{if(!L.alvo||(pular&&pular(L)))return;cuAplicarEst(L,e[L.alvo]);});
+}
 async function hubImpEstoque(skus,dataClb){
   const out={};if(!skus.length)return out;
   /* Pacote 2: estoque ANTES da chegada = começo do dia da chegada (horário de Brasília), inclusive quando a chegada é hoje
@@ -3277,7 +3314,7 @@ function cuRender(){
     prevG=L.grupo!=null?L.grupo:null;
     const prodTxt=L.alvo?`<strong>${_esc(L.alvo)}</strong><div class="cu-desc">${_esc(L.prod?(L.prod.nome||''):'')}${L.origem==='vinculo'?' · 🔗 vínculo salvo':L.origem==='descricao'?' · pela descrição':L.origem==='novo'?' · criado agora':L.origem==='divisao'?' · divisão':''}</div>`:'<span class="tmu">—</span>';
     const blockedEst=S.modo==='atualizar'&&L.res&&L.res.minha;
-    const estCell=blockedEst?`<span title="Estoque gravado na aplicação (travado)">${L.res.estU} 🔒</span>`:`<input type="number" min="0" step="1" value="${L.est}" ${L.ignorar||!L.alvo?'disabled':''} oninput="cuEdit(${L.i},'est',this)">`;
+    const estCell=blockedEst?`<span title="Estoque gravado na aplicação (travado)">${L.res.estU} 🔒</span>`:`<input type="number" min="0" step="1" value="${L.est}" ${L.ignorar||!L.alvo?'disabled':''} oninput="cuEdit(${L.i},'est',this)">`+(S.origem==='nf'&&L.alvo&&!L.ignorar?`<div style="font-size:10px;line-height:1.25;margin-top:2px;color:var(--gray-500,#6b7280);">${L.estManual?'digitado à mão':(L.estModo==='agora'?'agora (STOKBOX)':(L.estModo==='dia'?'começo do dia '+_esc(String(S.ref.data||'').split('-').reverse().join('/')):''))}</div>`+(L.estManual?'':(L.estAvisos||[]).map(a=>`<div style="font-size:10px;line-height:1.25;margin-top:2px;color:${a.t==='w'?'#b45309':'#1d4ed8'};">${a.t==='w'?'⚠ ':'ℹ '}${_esc(a.m)}</div>`).join('')):'');
     const inpN=(f,v,step,dec)=>`<input type="number" step="${step||'0.01'}" value="${v==null||isNaN(v)?'':(dec!=null?(+v).toFixed(dec):v)}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'${f}',this)">`;
     const tipoSel=nf?`<select ${L.ignorar||!L.alvo?'disabled':''} onchange="cuEdit(${L.i},'tipoNovo',this)">${_TIPOS.map(t=>`<option ${((L.tipoNovo||(L.prod&&L.prod.tipo))===t)?'selected':''}>${t}</option>`).join('')}</select>`:`<span class="tsm">${_esc(L.prod?(L.prod.tipo!=='Importado'?L.prod.tipo+' → Importado':'Importado'):'—')}</span>`;
     const acoes=[];
@@ -3335,7 +3372,7 @@ async function cuReavaliarLinha(L){
   if(!_cu.ledger[L.alvo])Object.assign(_cu.ledger,await cuLerLedger([L.alvo]));
   const p=_cu.prods[L.alvo];if(p&&!L.tipoNovo)L.tipoNovo=_cu.origem==='hub'?'Importado':p.tipo;
   L.estManual=false;
-  try{const e=await hubImpEstoque([L.alvo],_cu.ref.data);const r=e[L.alvo];L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;}catch(x){L.est=0;L.estFonte=null;}
+  try{if(_cu.origem==='nf'){const e=await cuEstoque([L.alvo],_cu.ref.data,_cu.ref.id);cuAplicarEst(L,e[L.alvo]);}else{const e=await hubImpEstoque([L.alvo],_cu.ref.data);const r=e[L.alvo];L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;}}catch(x){L.est=0;L.estFonte=null;L.estAvisos=[];}
 }
 async function cuSalvarVinculo(i,alvo){
   const L=_cu.linhas[i];if(!L)return;const quem=(typeof CU!=='undefined'&&CU)?CU.user:null;
@@ -3570,7 +3607,7 @@ async function nfPrepararMapa(nf,arquivo){
   const prods=await prodsFrescos(alvos),ledger=await cuLerLedger(alvos);
   linhas.forEach(L=>{if(L.alvo&&prods[L.alvo])L.tipoNovo=prods[L.alvo].tipo;});
   const dataEnt=td();
-  if(dataEnt&&alvos.length){const e=await hubImpEstoque(alvos,dataEnt);linhas.forEach(L=>{const r=L.alvo?e[L.alvo]:null;L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;});}
+  if(dataEnt&&alvos.length){await cuEstLinhas(linhas,dataEnt,nf.chave||null);}
   const divMem={};{const r=await SB.from('nf_sku_divisoes').select('cod_fornecedor,skus').eq('cnpj_emitente',cnpj);if(!r.error)(r.data||[]).forEach(d=>{if(Array.isArray(d.skus)&&d.skus.length>=2)divMem[d.cod_fornecedor]=d.skus;});}
   _cu={origem:'nf',modo:'importar',ref:{id:nf.chave||('sem-chave-'+Date.now()),nome:'NF '+(nf.numero||'?')+' · '+(nf.emitente.nome||nf.emitente.cnpj||'?'),data:dataEnt},nf,linhas,prods,ledger,cnpj:cnpj,ja,jaDesfeita,arquivo,cb:null,vincIdx:null,grupos:{},cabOk:{},divMem,proxGrupo:0};
   await nfAplicarMemoriaDivisao();
@@ -3589,8 +3626,8 @@ async function nfAplicarMemoriaDivisao(){
   const alvos=[...new Set(S.linhas.filter(L=>L.grupo!=null&&L.alvo).map(L=>L.alvo))];
   if(alvos.length){
     Object.assign(S.prods,await prodsFrescos(alvos));Object.assign(S.ledger,await cuLerLedger(alvos));
-    const e=S.ref.data?await hubImpEstoque(alvos,S.ref.data):{};
-    S.linhas.forEach(L=>{if(L.grupo!=null&&L.alvo){const r=e[L.alvo];L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;const p=S.prods[L.alvo];L.tipoNovo=p?p.tipo:null;}});
+    const e=S.ref.data?(S.origem==='nf'?await cuEstoque(alvos,S.ref.data,S.ref.id):await hubImpEstoque(alvos,S.ref.data)):{};
+    S.linhas.forEach(L=>{if(L.grupo!=null&&L.alvo){const r=e[L.alvo];if(S.origem==='nf')cuAplicarEst(L,r);else{L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;}const p=S.prods[L.alvo];L.tipoNovo=p?p.tipo:null;}});
   }
 }
 async function nfAtualizarEstoque(){
@@ -3601,7 +3638,7 @@ async function nfAtualizarEstoque(){
 async function nfDataMudou(){
   const S=_cu;S.nf.emissao=document.getElementById('cu-emissao').value||null;S.ref.data=document.getElementById('cu-entrada').value||null;
   const alvos=[...new Set(S.linhas.filter(L=>L.alvo).map(L=>L.alvo))];
-  if(S.ref.data&&alvos.length){try{const e=await hubImpEstoque(alvos,S.ref.data);S.linhas.forEach(L=>{if(L.criado||L.estManual)return;const r=L.alvo?e[L.alvo]:null;L.est=(r&&r.fonte==='dia1')?r.saldo:0;L.estFonte=r?r.fonte:null;});}catch(x){console.warn(x);}}
+  if(S.ref.data&&alvos.length){try{await cuEstLinhas(S.linhas,S.ref.data,S.ref.id,L=>L.criado||L.estManual);}catch(x){console.warn(x);}}
   cuRender();
 }
 function nfSugerirSku(L){
