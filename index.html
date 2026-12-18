@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LogBox — Hub de Precificação</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://xvecqetlptysnsjadvzb.supabase.co wss://xvecqetlptysnsjadvzb.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
@@ -256,7 +258,9 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
     <div class="sb-nav" id="sbnav"></div>
     <div class="sb-bot" style="display:flex;flex-direction:column;gap:6px;">
       <div id="sb-presence" style="font-size:11px;color:var(--text3);padding:4px 0;min-height:16px;"></div>
+      <button class="btn-logout" onclick="LBAuth.trocarSenha()">Trocar minha senha</button>
       <button class="btn-logout" onclick="doLogout()">Sair</button>
+      <button onclick="abrirMudancasPrec()" style="background:none;border:none;color:var(--text3);font-size:10px;cursor:pointer;text-decoration:underline;padding:2px 0;" id="btn-versao-prec">versão</button>
     </div>
   </div>
   <div id="main">
@@ -307,6 +311,7 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
             <button class="btn" onclick="cuAplAbrir()" title="Aplicações de custo feitas por NF ou Hub (com opção de desfazer)">&#129534; Aplicações</button>
             <button class="btn" onclick="baixarPlanilha()">&#8659; Baixar Modelo</button>
             <button class="btn" onclick="document.getElementById('mod-import').classList.add('open')">&#8657; Importar em Lote</button>
+            <button class="btn" onclick="abrirArquivados()">🗄 Arquivados</button>
             <button class="btn btn-p" onclick="openPM()">+ Novo Produto</button>
           </div>
         </div>
@@ -554,6 +559,10 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
             <input type="date" id="hist-ate" onchange="rHist()" style="padding:6px 10px;font-size:12px;" title="Data final">
             <select id="hist-ordem" onchange="rHist()" style="padding:6px 10px;font-size:12px;min-width:160px;"><option value="recente">Mais recente primeiro</option><option value="antigo">Mais antigo primeiro</option><option value="sku-az">SKU A→Z</option><option value="sku-za">SKU Z→A</option></select>
             <button class="btn btn-sm" onclick="limparFiltrosHist()">✕ Limpar</button>
+            <label class="tsm" style="display:flex;gap:4px;align-items:center;"><input type="checkbox" id="hist-dup" onchange="rHist()"> Mostrar duplicados</label>
+            <label class="tsm" style="display:flex;gap:4px;align-items:center;"><input type="checkbox" id="hist-oc" onchange="rHist()"> Mostrar ocultos</label>
+            <button class="btn btn-sm" onclick="exportarHistExcel()">⬇ Excel</button>
+            <span class="tsm tmu" id="hist-info"></span>
           </div>
         </div>
         <div class="flex g8" style="margin-bottom:14px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:10px;">
@@ -571,7 +580,8 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
             <th id="hist-col-novo" style="background:#dcfce7;color:#14532d;">Novo</th>
             <th class="thg-res">Variação</th>
             <th class="th-sku">Usuário</th>
-            <th class="th-sku">Excluir</th>
+            <th class="th-sku">Origem</th>
+            <th class="th-sku"></th>
           </tr></thead>
           <tbody id="tbb-hist"></tbody>
         </table></div></div>
@@ -765,7 +775,7 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
       <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fpmga"><span style="color:var(--mga);">Magalu</span></label>
     </div>
     <div class="mf">
-      <button class="btn btn-d" id="btn-del-prod" style="display:none;margin-right:auto;" onclick="delProd()">⏸ Descontinuar Produto</button>
+      <button class="btn btn-d" id="btn-del-prod" style="display:none;margin-right:auto;" onclick="arquivarProd()">🗄 Arquivar produto</button>
       <button class="btn" onclick="cM('mprod')">Cancelar</button>
       <button class="btn btn-p" onclick="saveProd()">Salvar Produto</button>
     </div>
@@ -1114,9 +1124,9 @@ async function sbPersist(k,v){
       if(error)throw new Error('produto(s) '+lote.map(x=>x.row.sku).join(', ')+' NÃO foram salvos — '+error.message);
       lote.forEach(x=>{_pBase[x.row.sku]=x.sig;});}
   }
-  else if(k==='lb_u'){if(!Array.isArray(v))return;for(const u of v)await SB.from('usuarios').upsert({nome:u.nome,usuario:u.user,senha:u.senha,perfil:u.perfil||'meli',atualizado_em:new Date().toISOString()},{onConflict:'usuario'});}
+  else if(k==='lb_u'){return;/* Pacote 7: usuários agora ficam no login único (tela Acessos) */}
   else if(k==='lb_m'){if(typeof v!=='object')return;const psRef=LS.get('lb_p')||[];for(const[key,d]of Object.entries(v)){const parts=key.split('_');if(parts.length<2)continue;const mk=parts[0];const sku=parts.slice(1).join('_');const pRef=psRef.find(x=>x.sku===sku);const mcVal=pRef?calcMC(pRef,mk,d):null;await SB.from('marketplace_dados').upsert({marketplace:mk,sku,preco:d.preco||0,frete:(d.frete!=null&&d.frete!==0)?d.frete:null,tar:d.tar||0,reb:d.reb||0,ads:d.ads||0,mc:mcVal,mc_atualizada_em:mcVal!=null?new Date().toISOString():null,atualizado_por:CU?CU.user:null,atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});}}
-  else if(k==='lb_h'){if(!Array.isArray(v))return;const{data:existing}=await SB.from('historico_custos').select('id');const existingIds=new Set((existing||[]).map(r=>String(r.id)));for(const h of v){const chave=String(h.id);if(existingIds.has(chave)||_histEnviados.has(chave))continue;_histEnviados.add(chave);const{data:ins,error:eh}=await SB.from('historico_custos').insert({sku:h.sku,nome:h.nome,campo:h.campo||'custo',valor_anterior:h.isTxt?null:h.ant,valor_novo:h.isTxt?null:h.novo,valor_anterior_txt:h.isTxt?String(h.ant):null,valor_novo_txt:h.isTxt?String(h.novo):null,tipo_produto:h.tipo||null,alterado_por:h.user,alterado_em:h.data?new Date(h.data+'T12:00:00').toISOString():new Date().toISOString()}).select('id').single();if(eh){_histEnviados.delete(chave);throw eh;}if(ins&&ins.id!=null){const cc=_cache['lb_h'];if(Array.isArray(cc)){const it=cc.find(x=>String(x.id)===chave);if(it)it.id=ins.id;try{localStorage.setItem('lb_h',JSON.stringify(cc));}catch{}}}}}
+  else if(k==='lb_h'){if(!Array.isArray(v))return;for(const h of v){const chave=String(h.id);if(h.db||_histEnviados.has(chave))continue;_histEnviados.add(chave);const{data:ins,error:eh}=await SB.from('historico_custos').insert({sku:h.sku,nome:h.nome,campo:h.campo||'custo',valor_anterior:h.isTxt?null:h.ant,valor_novo:h.isTxt?null:h.novo,valor_anterior_txt:h.isTxt?String(h.ant):null,valor_novo_txt:h.isTxt?String(h.novo):null,tipo_produto:h.tipo||null,alterado_por:h.user,origem:h.origem||'Hub de Precificação',alterado_em:h.em||(h.data?new Date(h.data+'T12:00:00').toISOString():new Date().toISOString())}).select('id').single();if(eh){_histEnviados.delete(chave);throw eh;}if(ins&&ins.id!=null){const cc=_cache['lb_h'];if(Array.isArray(cc)){const it=cc.find(x=>String(x.id)===chave);if(it){it.id=ins.id;it.db=true;}try{localStorage.setItem('lb_h',JSON.stringify(cc));}catch{}}}}}
   else if(k==='lb_marcas'){if(!Array.isArray(v))return;for(const nome of v)await SB.from('marcas').upsert({nome},{onConflict:'nome'});}
   else if(k==='lb_cats'){if(!Array.isArray(v))return;for(const nome of v)await SB.from('categorias').upsert({nome},{onConflict:'nome'});}
   else if(k==='lb_obs'){if(typeof v!=='object')return;for(const[key,d]of Object.entries(v)){const parts=key.split('_');if(parts.length<2)continue;const mk=parts[0];const sku=parts.slice(1).join('_');await SB.from('observacoes').upsert({marketplace:mk,sku,tags:d.tags||[],nota:d.nota||'',atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});}}
@@ -1128,9 +1138,9 @@ async function sbLoad(){
   try{
     showLoadingOverlay('Conectando ao banco de dados...');
     const[rProd,rUsers,rMkt,rHist,rMarcas,rCats,rObs,rClbs,rCmvSkus,rConfig]=await Promise.all([
-      SB.from('produtos').select('*'),SB.from('usuarios').select('*'),
+      SB.from('produtos').select('*'),Promise.resolve({data:[],error:null}),
       SB.from('marketplace_dados').select('*'),
-      SB.from('historico_custos').select('*').order('alterado_em',{ascending:false}),
+      sbTodos('historico_custos','alterado_em',false),
       SB.from('marcas').select('nome'),SB.from('categorias').select('nome'),
       SB.from('observacoes').select('*'),SB.from('cmv_clbs').select('*'),
       SB.from('cmv_skus').select('sku,ordem').order('ordem'),SB.from('config').select('*'),
@@ -1143,7 +1153,7 @@ async function sbLoad(){
     if(_cache['lb_p'])_cache['lb_p'].forEach(_baseProd);
     if(rUsers.data?.length)_cache['lb_u']=rUsers.data.map(u=>({id:u.id,nome:u.nome,user:u.usuario,senha:u.senha,perfil:u.perfil}));
     if(rMkt.data?.length){const mkt={};rMkt.data.forEach(r=>{mkt[r.marketplace+'_'+r.sku]={preco:parseFloat(r.preco)||0,frete:(r.frete!=null&&r.frete!==0)?parseFloat(r.frete):null,tar:parseFloat(r.tar)||0,reb:parseFloat(r.reb)||0,ads:parseFloat(r.ads)||0,pix_desc:parseFloat(r.pix_desc)||0,pix_vend:parseFloat(r.pix_vend)||0,mgaMod:r.mga_mod||'coleta',mga_mod:r.mga_mod||'coleta'};});_cache['lb_m']=mkt;}
-    if(rHist.data?.length){const prodMap={};(rProd.data||[]).forEach(p=>prodMap[p.sku]=p.tipo);_cache['lb_h']=rHist.data.map(h=>{const isTxt=h.valor_anterior_txt!=null||h.valor_novo_txt!=null;const ant=isTxt?h.valor_anterior_txt:(parseFloat(h.valor_anterior)||0);const novo=isTxt?h.valor_novo_txt:(parseFloat(h.valor_novo)||0);const vp=(!isTxt&&ant>0)?((novo-ant)/ant*100).toFixed(2):'—';const campo=h.campo==='Custo'?'Custo NF':(h.campo||'Custo NF');const tipo=h.tipo_produto||prodMap[h.sku]||(campo==='CMV Contábil'?'Terceiro Importado':'Importado');return{id:h.id,sku:h.sku,nome:h.nome||'',campo,tipo,ant,novo,isTxt,var:vp!=='—'?(novo>=ant?'+':'')+vp+'%':'—',user:h.alterado_por||'',data:h.alterado_em?h.alterado_em.substring(0,10):''};}); }
+    if(rHist.data?.length){const prodMap={};(rProd.data||[]).forEach(p=>prodMap[p.sku]=p.tipo);_cache['lb_h']=rHist.data.map(h=>{const isTxt=h.valor_anterior_txt!=null||h.valor_novo_txt!=null;const ant=isTxt?h.valor_anterior_txt:(parseFloat(h.valor_anterior)||0);const novo=isTxt?h.valor_novo_txt:(parseFloat(h.valor_novo)||0);const vp=(!isTxt&&ant>0)?((novo-ant)/ant*100).toFixed(2):'—';const campo=h.campo==='Custo'?'Custo NF':(h.campo||'Custo NF');const tipo=h.tipo_produto||prodMap[h.sku]||(campo==='CMV Contábil'?'Terceiro Importado':'Importado');return{id:h.id,sku:h.sku,nome:h.nome||'',campo,tipo,ant,novo,isTxt,var:vp!=='—'?(novo>=ant?'+':'')+vp+'%':'—',user:h.alterado_por||'',data:h.alterado_em?dataBR(h.alterado_em):'',em:h.alterado_em||null,origem:h.origem||'',dup:h.duplicado_de!=null,oculto:!!h.oculto,ocMot:h.oculto_motivo||'',db:true};}); }
     if(rMarcas.data?.length)_cache['lb_marcas']=rMarcas.data.map(r=>r.nome);
     if(rCats.data?.length)_cache['lb_cats']=rCats.data.map(r=>r.nome);
     if(!rObs.error&&!(rObs.data||[]).length)_cache['lb_obs']={};
@@ -1444,11 +1454,11 @@ function initData(){
 }
 
 // AUTH
-function doLogin(){const u=document.getElementById('liu').value.trim(),p=document.getElementById('lip').value;const f=(LS.get('lb_u')||[]).find(x=>x.user===u&&x.senha===p);if(!f){document.getElementById('lerr').style.display='block';return;}CU=f;document.getElementById('login-screen').style.display='none';document.getElementById('app').style.display='flex';buildSB();nav('dash');}
-function doLogout(){if(_rtChannel){_rtChannel.unsubscribe();_rtChannel=null;}if(_presenceChannel){_presenceChannel.unsubscribe();_presenceChannel=null;}CU=null;document.getElementById('login-screen').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('liu').value='';document.getElementById('lip').value='';document.getElementById('lerr').style.display='none';}
+async function doLogin(){const u=document.getElementById('liu').value.trim(),p=document.getElementById('lip').value;if(!u||!p){mostrarLoginPrec('Informe usuário e senha.');return;}const bt=document.querySelector('#login-screen .btn-p');if(bt){bt.disabled=true;bt.textContent='Entrando…';}const r=await LBAuth.entrar(u,p);if(bt){bt.disabled=false;bt.textContent='Entrar';}document.getElementById('lip').value='';if(!r||!r.ok)mostrarLoginPrec((r&&r.erro)||'Não foi possível entrar.');}
+function doLogout(){if(_rtChannel){_rtChannel.unsubscribe();_rtChannel=null;}if(_presenceChannel){_presenceChannel.unsubscribe();_presenceChannel=null;}CU=null;LBAuth.sair();document.getElementById('login-screen').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('liu').value='';document.getElementById('lip').value='';document.getElementById('lerr').style.display='none';}
 
 // SIDEBAR
-const ALL_NAV_ITEMS={dash:{id:'dash',lbl:'Dashboard',dot:'#7d8590'},base:{id:'base',lbl:'Base de Dados',dot:'var(--accent)'},meli:{id:'meli',lbl:'Mercado Livre',dot:'var(--meli)',sub:true},amz:{id:'amz',lbl:'Amazon',dot:'var(--amz)',sub:true},shp:{id:'shp',lbl:'Shopee',dot:'var(--shp)',sub:true},tkt:{id:'tkt',lbl:'TikTok Shop',dot:'var(--tkt)',sub:true},mga:{id:'mga',lbl:'Magalu',dot:'var(--mga)',sub:true},rap:{id:'rap',lbl:'Precificação Rápida',dot:'var(--purple)'},cmv:{id:'cmv',lbl:'CMV Contábil',dot:'var(--text3)',sub:true},hist:{id:'hist',lbl:'Histórico',dot:'var(--purple)',sub:true},admin:{id:'admin',lbl:'Usuários',dot:'var(--red)'}};
+const ALL_NAV_ITEMS={dash:{id:'dash',lbl:'Dashboard',dot:'#7d8590'},base:{id:'base',lbl:'Base de Dados',dot:'var(--accent)'},meli:{id:'meli',lbl:'Mercado Livre',dot:'var(--meli)',sub:true},amz:{id:'amz',lbl:'Amazon',dot:'var(--amz)',sub:true},shp:{id:'shp',lbl:'Shopee',dot:'var(--shp)',sub:true},tkt:{id:'tkt',lbl:'TikTok Shop',dot:'var(--tkt)',sub:true},mga:{id:'mga',lbl:'Magalu',dot:'var(--mga)',sub:true},rap:{id:'rap',lbl:'Precificação Rápida',dot:'var(--purple)'},cmv:{id:'cmv',lbl:'CMV Contábil',dot:'var(--text3)',sub:true},hist:{id:'hist',lbl:'Histórico',dot:'var(--purple)',sub:true},admin:{id:'admin',lbl:'Acessos',dot:'var(--red)'}};
 const MKT_IDS=['meli','amz','shp','tkt','mga'];
 const FIN_IDS=['cmv','hist'];
 
@@ -1478,6 +1488,7 @@ const TBM={dash:{t:'Dashboard',b:'',bs:''},base:{t:'Base de Dados',b:'Fonte úni
 
 function nav(id){
   if(!CU)return;
+  if(id==='admin'){if(souAdminGlobal())LBAuth.acessos();else toast('Só administradores','e');return;}
   const isAdmin=CU.perfil==='admin';
   const perms=Array.isArray(CU.perfil)?CU.perfil:[];
   if(!isAdmin){
@@ -1639,14 +1650,14 @@ function toggleMktProd(id,mk){const ps=LS.get('lb_p')||[];const idx=ps.findIndex
 function rowB(p){
   const cv=parseFloat(p.custo)||0;const ipi=(parseFloat(p.ipi)||0)/100,pis=(parseFloat(p.pis)||0)/100,icms=(parseFloat(p.icms)||0)/100;
   function mkChip(mk,val){return`<td class="tdc" style="cursor:pointer;" onclick="toggleMktProd(${p.id},'${mk}')" title="Clique para alternar"><span class="chip ${val?'cs':'cn'}" style="cursor:pointer;">${val?'S':'N'}</span></td>`;}
-  const btnPrecoNovo=`<button class="btn btn-sm" style="background:#e0f2fe;border-color:#0284c7;color:#0284c7;font-size:14px;padding:4px 8px;" data-pid="${p.id}" onclick="openCustoNovo(this.dataset.pid)" title="Atualizar Custo">💰</button>`;return`<tr data-sku="${p.sku}"><td class="tdc" style="white-space:nowrap;">${btnPrecoNovo}<button class="btn btn-sm" style="margin-left:4px;" onclick="openPM(${p.id})" title="Editar">✎</button></td><td class="tdl"><strong>${p.nome||p.sku}</strong></td><td class="tdc tmu" style="cursor:pointer;text-decoration:underline dotted;color:var(--accent2);" onclick="openPM(${p.id})">${p.sku}</td><td class="tdc"><span class="chip" style="background:#f0f4ff;color:#1d4ed8;font-size:9px;padding:2px 6px;">${regraFiscal(p)}</span></td><td class="tdc tmu">${p.ncm||'—'}</td><td class="tdc">${Math.round(p.peso||0)} g</td><td class="tdc">${fR(cv)}</td><td class="td-imp tdc">${p.st?fR(p.st):'—'}</td><td class="td-imp tdc">${pc(p.ipi)}</td><td class="td-imp tdc">${fR(cv*ipi)}</td><td class="td-imp tdc">${pc(p.pis)}</td><td class="td-imp tdc">${fR(cv*pis)}</td><td class="td-imp tdc">${pc(p.icms)}</td><td class="td-imp tdc">${fR(cv*icms)}</td>${mkChip('meli',p.meli)}${mkChip('shp',p.shp)}${mkChip('tkt',p.tkt)}${mkChip('amz',p.amz)}${mkChip('mga',p.mga)}<td class="tdc tmu">${p.marca||'—'}</td><td class="tdc tmu">${p.categoria||'—'}</td><td class="tdc tmu">${p.upAt||'—'}</td><td class="tdc tmu">${p.upBy||'—'}</td></tr>`;
+  const btnPrecoNovo=`<button class="btn btn-sm" style="background:#e0f2fe;border-color:#0284c7;color:#0284c7;font-size:14px;padding:4px 8px;" data-pid="${p.id}" onclick="openCustoNovo(this.dataset.pid)" title="Atualizar Custo">💰</button>`;return`<tr data-sku="${p.sku}"><td class="tdc" style="white-space:nowrap;">${btnPrecoNovo}<button class="btn btn-sm" style="margin-left:4px;" onclick="openPM(${p.id})" title="Editar">✎</button></td><td class="tdl"><strong>${p.nome||p.sku}</strong></td><td class="tdc tmu" style="cursor:pointer;text-decoration:underline dotted;color:var(--accent2);" onclick="openPM(${p.id})">${p.sku}</td><td class="tdc"><span class="chip" style="background:#f0f4ff;color:#1d4ed8;font-size:9px;padding:2px 6px;">${regraFiscal(p)}</span></td><td class="tdc tmu">${p.ncm||'—'}</td><td class="tdc">${Math.round(p.peso||0)} g</td><td class="tdc">${fR(cv)}</td><td class="td-imp tdc">${p.st?fR(p.st):'—'}</td><td class="td-imp tdc">${pc(p.ipi)}</td><td class="td-imp tdc">${fR(cv*ipi)}</td><td class="td-imp tdc">${pc(p.pis)}</td><td class="td-imp tdc">${fR(cv*pis)}</td><td class="td-imp tdc">${pc(p.icms)}</td><td class="td-imp tdc">${fR(cv*icms)}</td>${mkChip('meli',p.meli)}${mkChip('shp',p.shp)}${mkChip('tkt',p.tkt)}${mkChip('amz',p.amz)}${mkChip('mga',p.mga)}<td class="tdc tmu">${escH(p.marca||'—')}</td><td class="tdc tmu">${p.categoria||'—'}</td><td class="tdc tmu">${p.upAt||'—'}</td><td class="tdc tmu">${p.upBy||'—'}</td></tr>`;
 }
 
 // MARCAS E CATEGORIAS
 function renderMarcasCats(){const marcas=LS.get('lb_marcas')||[],cats=LS.get('lb_cats')||[];const lm=document.getElementById('lista-marcas'),lc=document.getElementById('lista-cats');if(lm)lm.innerHTML=marcas.map((m,i)=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span style="flex:1;font-size:12px;">${m}</span><button class="btn btn-sm btn-d" onclick="delMarca(${i})">×</button></div>`).join('');if(lc)lc.innerHTML=cats.map((m,i)=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span style="flex:1;font-size:12px;">${m}</span><button class="btn btn-sm btn-d" onclick="delCat(${i})">×</button></div>`).join('');const sm=document.getElementById('fp-marca'),sc=document.getElementById('fp-cat');if(sm)sm.innerHTML='<option value="">Selecione...</option>'+marcas.map(m=>`<option value="${m}">${m}</option>`).join('');if(sc)sc.innerHTML='<option value="">Selecione...</option>'+cats.map(m=>`<option value="${m}">${m}</option>`).join('');}
-function addMarca(){const v=prompt('Nome da nova marca:');if(!v||!v.trim())return;const m=LS.get('lb_marcas')||[];m.push(v.trim().toUpperCase());LS.set('lb_marcas',m);renderMarcasCats();toast('Marca adicionada!');}
+function addMarca(){const v=prompt('Nome da nova marca:');if(!v||!v.trim())return;const m=LS.get('lb_marcas')||[];{const ja=m.find(x=>normTxt(x)===normTxt(v));if(ja){toast('Essa marca já existe: '+ja,'e');return;}}m.push(v.trim().toUpperCase());LS.set('lb_marcas',m);renderMarcasCats();toast('Marca adicionada!');}
 async function delMarca(i){const m=LS.get('lb_marcas')||[];const nome=m[i];if(nome===undefined)return;if(!confirm('Excluir a marca '+nome+' da lista?\n\nOs produtos que já usam essa marca não mudam.'))return;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi excluído.','e');return;}const{error}=await SB.from('marcas').delete().eq('nome',nome);if(error){toast('Erro ao excluir a marca no banco: '+error.message,'e');return;}m.splice(i,1);_cache['lb_marcas']=m;try{localStorage.setItem('lb_marcas',JSON.stringify(m));}catch(e){}renderMarcasCats();toast('Marca excluída.');}
-function addCat(){const v=prompt('Nome da nova categoria:');if(!v||!v.trim())return;const m=LS.get('lb_cats')||[];m.push(v.trim().toUpperCase());LS.set('lb_cats',m);renderMarcasCats();toast('Categoria adicionada!');}
+function addCat(){const v=prompt('Nome da nova categoria:');if(!v||!v.trim())return;const m=LS.get('lb_cats')||[];{const ja=m.find(x=>normTxt(x)===normTxt(v));if(ja){toast('Essa categoria já existe: '+ja,'e');return;}}m.push(v.trim().toUpperCase());LS.set('lb_cats',m);renderMarcasCats();toast('Categoria adicionada!');}
 async function delCat(i){const m=LS.get('lb_cats')||[];const nome=m[i];if(nome===undefined)return;if(!confirm('Excluir a categoria '+nome+' da lista?\n\nOs produtos que já usam essa categoria não mudam.'))return;if(typeof SB_BLOQUEADO!=='undefined'&&SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: nada foi excluído.','e');return;}const{error}=await SB.from('categorias').delete().eq('nome',nome);if(error){toast('Erro ao excluir a categoria no banco: '+error.message,'e');return;}m.splice(i,1);_cache['lb_cats']=m;try{localStorage.setItem('lb_cats',JSON.stringify(m));}catch(e){}renderMarcasCats();toast('Categoria excluída.');}
 // MODAL PRODUTO — Bug 1 (delete Supabase) + Bug 2 (histórico correto) + Magalu
 let ePid=null,oProd=null;
@@ -1767,7 +1778,8 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='fps')trocaSku
 function ajustarCampoST(){const t=document.getElementById('fpt'),st=document.getElementById('fpst');if(!t||!st)return;const imp=t.value==='Importado';if(imp&&(parseFloat(st.value)||0)>0){toast('Produto Importado não tem ST: o campo ST foi zerado.','w');st.value='';}st.disabled=imp;st.title=imp?'Importado não tem ST':'';}
 function saveProd(){const _cuCb=window._cuAposSalvar;
   if(!CU){toast('Sessão inválida','e');return;}
-  const sku=document.getElementById('fps').value.trim();
+  let sku=document.getElementById('fps').value.trim();
+  if(!ePid&&sku){sku=sku.toUpperCase().replace(/\s+/g,'');document.getElementById('fps').value=sku;}
   const nome=document.getElementById('fpn').value.trim();
   const ncm=document.getElementById('fpncm').value.trim();
   const marca=(document.getElementById('fp-marca')||{value:''}).value||'';
@@ -1786,7 +1798,9 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
   if(peso<0)erros.push('Peso não pode ser negativo');
   if(tipo==='Importado'&&(parseFloat(document.getElementById('fpst').value)||0)>0)erros.push('Produto Importado não tem ST — deixe o campo ST zerado'); /* PRC-10 */
   if(erros.length){toast(erros[0],'e');return;}
-  if(!ePid){const ps=LS.get('lb_p')||[];if(ps.find(x=>x.sku===sku)){toast('SKU já cadastrado: '+sku,'e');return;}}
+  if(!ePid){const ps=LS.get('lb_p')||[];if(ps.find(x=>x.sku===sku)){toast('SKU já cadastrado: '+sku,'e');return;}
+    if(/[<>"'`&\\]/.test(sku)){toast('SKU não pode ter os caracteres < > " \' ` & \\','e');return;}
+    if(!window._skuConferido||window._skuConferido!==sku){conferirSkuNovo(sku);return;}window._skuConferido=null;}
   function safeFloat(id,def=0){const v=parseFloat(document.getElementById(id)?document.getElementById(id).value:def);return isNaN(v)||v<0?def:v;}
   const prodAtual=ePid?(LS.get('lb_p')||[]).find(x=>x.id===ePid):null;const nd={sku,nome,tipo,ncm,peso:safeFloat('fpp',0),custo:safeFloat('fpc',0),st:safeFloat('fpst',0),ipi:safeFloat('fpipi',0),pis:9.25,icms:safeFloat('fpicms',0),marca,categoria,meli:!!(document.getElementById('fpm')||{}).checked,shp:!!(document.getElementById('fps2')||{}).checked,tkt:!!(document.getElementById('fptkt')||{}).checked,amz:!!(document.getElementById('fpa')||{}).checked,mga:!!(document.getElementById('fpmga')||{}).checked,variacao:prodAtual?!!prodAtual.variacao:false,upAt:td(),upBy:CU?CU.user:'sistema'};
   const ps=LS.get('lb_p')||[];
@@ -1895,7 +1909,7 @@ function rowM(p,mk){
   const tarR=preco?((preco*tar/100)-reb):0,adsR=preco?(preco*ads/100):0;
   const cmvNac=(p.tipo==='Nacional'||p.tipo==='Terceiro Importado')?calcCMV(p):null;
   const obs=LS.get('lb_obs')||{};const pObs=obs[mk+'_'+p.sku]||{tags:[],nota:''};
-  const tagsHtml=(pObs.tags||[]).map(t=>`<span class="tag-chip" style="background:${t.cor};color:#fff;">${t.nome}</span>`).join('');
+  const tagsHtml=(pObs.tags||[]).map(t=>`<span class="tag-chip" style="background:${t.cor};color:#fff;">${escH(t.nome)}</span>`).join('');
   const obsCell=`<td class="obs-cell" onclick="openObs('${p.sku}','${mk}')">${tagsHtml||'<span style="color:#ccc;font-size:11px;">+</span>'}</td>`;
   // Para Meli: usar precoMedio no cálculo principal
   const precoCalc=isMeli?precoMedio:preco;
@@ -2012,32 +2026,8 @@ function setHistTab(t){
   rHist();
 }
 function limparFiltrosHist(){['hist-filtro','hist-campo','hist-de','hist-ate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const o=document.getElementById('hist-ordem');if(o)o.value='recente';rHist();}
-function rHist(){
-  const filtro=document.getElementById('hist-filtro');
-  const de=(document.getElementById('hist-de')||{value:''}).value;
-  const ate=(document.getElementById('hist-ate')||{value:''}).value;
-  const ordem=(document.getElementById('hist-ordem')||{value:'recente'}).value;
-  const ps=LS.get('lb_p')||[];const tipoMap={};ps.forEach(p=>tipoMap[p.sku]=p.tipo);
-  let h=(LS.get('lb_h')||[]).slice();
-  h=h.filter(x=>{const t=x.tipo||(tipoMap[x.sku])||'Importado';if(histTab==='imp')return t==='Importado';return t==='Nacional'||t==='Terceiro Importado';});
-  if(de)h=h.filter(x=>x.data&&x.data>=de);
-  if(ate)h=h.filter(x=>x.data&&x.data<=ate);
-  {const cf=(document.getElementById('hist-campo')||{value:''}).value;if(cf==='tipo')h=h.filter(x=>x.campo==='Tipo');else if(cf)h=h.filter(x=>(x.campo||'Custo NF')===cf);}
-  if(filtro){const cur=filtro.value;const skus=[...new Set(h.map(x=>x.sku))].sort();filtro.innerHTML='<option value="">Todos os produtos</option>'+skus.map(s=>`<option value="${s}" ${cur===s?'selected':''}>${s}</option>`).join('');filtro.value=skus.includes(cur)?cur:'';}
-  const fv=filtro?filtro.value:'';if(fv)h=h.filter(x=>x.sku===fv);
-  if(ordem==='recente')h.sort((a,b)=>(b.data||'').localeCompare(a.data||''));
-  else if(ordem==='antigo')h.sort((a,b)=>(a.data||'').localeCompare(b.data||''));
-  else if(ordem==='sku-az')h.sort((a,b)=>(a.sku||'').localeCompare(b.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));
-  else if(ordem==='sku-za')h.sort((a,b)=>(b.sku||'').localeCompare(a.sku||''));
-  const tb=document.getElementById('tbb-hist');
-  if(tb)tb.innerHTML=h.length?h.map(x=>{
-    const pos=x.var&&x.var.startsWith('+'),neg=x.var&&x.var.startsWith('-');
-    const tipo=x.tipo||(tipoMap[x.sku]||'—');
-    const dataFmt=x.data?x.data.split('-').reverse().join('/'):'—';
-    return`<tr${x.campo==='Tipo'?' style="background:#eff6ff"':''}><td class="tdc tmu">${dataFmt}</td><td class="tdc"><strong>${x.sku}</strong></td><td class="tdl">${x.nome||'—'}</td><td class="tdc"><span class="chip ${tipo==='Importado'?'ci':'cna'}">${tipo}</span></td><td class="tdc">${_campoChip(x)}</td><td class="tdc" style="color:var(--red);font-weight:700;">${x.isTxt?(x.ant||'—'):(x.ant!=null?'R$ '+fn(x.ant):'—')}</td><td class="tdc" style="color:var(--green);font-weight:700;">${x.isTxt?(x.novo||'—'):(x.novo!=null?'R$ '+fn(x.novo):'—')}</td><td class="tdc ${pos?'hp':neg?'hn':''}" style="font-weight:700;">${x.var||'—'}</td><td class="tdc tmu">${x.user||'—'}</td><td class="tdc"><button class="btn btn-sm btn-d" onclick="delHist('${x.id}')">Excluir</button></td></tr>`;
-  }).join(''):`<tr><td colspan="10" class="nd">Nenhum registro encontrado.</td></tr>`;
-}
-function delHist(id){if(!confirm('Excluir este registro?'))return;LS.set('lb_h',(LS.get('lb_h')||[]).filter(h=>String(h.id)!==String(id)));SB.from('historico_custos').delete().eq('id',id).then(({error})=>{if(error)console.warn('Erro:',error);});rHist();toast('Removido.');}
+/* rHist: ver bloco Pacote 7 */
+function delHist(id){ocultarHist(id);}
 
 // Bug 2: trgH e confH adaptados para labels customizados
 let pH=null;
@@ -2061,11 +2051,11 @@ function confH(){
   pH.changes.forEach(c=>{
     const isTxt=isNaN(parseFloat(c.ant))||isNaN(parseFloat(c.novo));
     if(isTxt){
-      h.push({id:Date.now()+Math.random(),data:td(),sku:pH.sku,nome:pH.nome,tipo,campo:c.campo,ant:c.ant,novo:c.novo,isTxt:true,var:'—',user:CU?CU.user:'—'});
+      h.push({id:Date.now()+Math.random(),data:td(),em:new Date().toISOString(),origem:'Cadastro (manual)',sku:pH.sku,nome:pH.nome,tipo,campo:c.campo,ant:c.ant,novo:c.novo,isTxt:true,var:'—',user:CU?CU.user:'—'});
     }else{
       const a=parseFloat(c.ant)||0,n=parseFloat(c.novo)||0;
       const vp=a>0?((n-a)/a*100).toFixed(2):'—';
-      h.push({id:Date.now()+Math.random(),data:td(),sku:pH.sku,nome:pH.nome,tipo,campo:c.campo,ant:a,novo:n,var:vp!=='—'?(n>=a?'+':'')+vp+'%':'—',user:CU?CU.user:'—'});
+      h.push({id:Date.now()+Math.random(),data:td(),em:new Date().toISOString(),origem:'Cadastro (manual)',sku:pH.sku,nome:pH.nome,tipo,campo:c.campo,ant:a,novo:n,var:vp!=='—'?(n>=a?'+':'')+vp+'%':'—',user:CU?CU.user:'—'});
     }
   });
   LS.set('lb_h',h);pH=null;cM('mhist');toast('Registrado no histórico!');
@@ -2189,13 +2179,15 @@ function gerarKit(){
   ps.push(kit);
   const mktAll=LS.get('lb_m')||{};
   ['meli','shp','tkt','amz','mga'].forEach(mk=>{if(!mksSel[mk])return;const dPai=gM(detProdSku,mk);if(dPai.preco){const np=parseFloat((dPai.preco*qtd).toFixed(2));const nf=mk==='meli'?fM(kit.peso,np):(parseFloat(dPai.frete||0)*qtd);mktAll[mk+'_'+novoSku]={...dPai,preco:np,frete:parseFloat(nf.toFixed(2))};};});
-  LS.set('lb_m',mktAll);LS.set('lb_p',ps);cM('mod-kit');cM('mod-det');rMkt(detMk);rBase();toast('Kit '+novoSku+' criado!');
+  _setLocal('lb_m',mktAll);LS.set('lb_p',ps);
+  ['meli','shp','tkt','amz','mga'].forEach(mk=>{const d=mktAll[mk+'_'+novoSku];if(d&&mksSel[mk])sbPersistMktItem(novoSku,mk,d).catch(e=>toast('⚠️ Preço do kit em '+mk+' não foi salvo: '+(e.message||e),'e'));});
+  cM('mod-kit');cM('mod-det');rMkt(detMk);rBase();toast('Kit '+novoSku+' criado!');
 }
 
 // TAGS E OBS
 let obsSku=null,obsMk=null;
 function openObs(sku,mk){obsSku=sku;obsMk=mk;const obs=LS.get('lb_obs')||{};const pObs=obs[mk+'_'+sku]||{tags:[],nota:''};const el=document.getElementById('obs-nota');if(el)el.value=pObs.nota||'';renderObsTags(pObs.tags||[]);const te=document.getElementById('obs-nova-tag');if(te)te.value='';document.getElementById('mod-obs').classList.add('open');}
-function renderObsTags(tags){const el=document.getElementById('obs-tags-list');if(!el)return;el.innerHTML=tags.length?tags.map((t,i)=>`<span class="tag-chip" style="background:${t.cor};color:#fff;">${t.nome}<span onclick="delObsTag(${i})" style="margin-left:4px;cursor:pointer;">×</span></span>`).join(''):'<span class="tmu tsm">Nenhuma tag</span>';}
+function renderObsTags(tags){const el=document.getElementById('obs-tags-list');if(!el)return;el.innerHTML=tags.length?tags.map((t,i)=>`<span class="tag-chip" style="background:${t.cor};color:#fff;">${escH(t.nome)}<span onclick="delObsTag(${i})" style="margin-left:4px;cursor:pointer;">×</span></span>`).join(''):'<span class="tmu tsm">Nenhuma tag</span>';}
 function addObsTag(){const nome=(document.getElementById('obs-nova-tag').value||'').trim();const cor=document.getElementById('obs-tag-cor').value||'#3b82f6';if(!nome)return;const obs=LS.get('lb_obs')||{};const k=obsKey();if(!obs[k])obs[k]={tags:[],nota:''};obs[k].tags.push({nome,cor});LS.set('lb_obs',obs);renderObsTags(obs[k].tags);document.getElementById('obs-nova-tag').value='';}
 function delObsTag(i){const obs=LS.get('lb_obs')||{};const k=obsKey();if(!obs[k])return;obs[k].tags.splice(i,1);LS.set('lb_obs',obs);renderObsTags(obs[k].tags);}
 function obsKey(){return(obsMk||'')+'_'+(obsSku||'');}
@@ -2404,7 +2396,7 @@ function rCmvImp(){
 }
 
 function rCmvNac(){const ps=LS.get('lb_p')||[];let nac=ps.filter(p=>p.tipo==='Nacional'||p.tipo==='Terceiro Importado');const busca=(document.getElementById('cmv-nac-busca')||{value:''}).value.toLowerCase();const ordem=(document.getElementById('cmv-nac-ordem')||{value:'nome-az'}).value;if(busca)nac=nac.filter(p=>(p.nome||'').toLowerCase().includes(busca)||(p.sku||'').toLowerCase().includes(busca));if(ordem==='nome-az')nac.sort((a,b)=>(a.nome||a.sku).localeCompare(b.nome||b.sku,'pt-BR'));else if(ordem==='nome-za')nac.sort((a,b)=>(b.nome||b.sku).localeCompare(a.nome||a.sku,'pt-BR'));else if(ordem==='sku-az')nac.sort((a,b)=>(a.sku||'').localeCompare(b.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));else if(ordem==='sku-za')nac.sort((a,b)=>(b.sku||'').localeCompare(a.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));else if(ordem==='cmv-desc')nac.sort((a,b)=>calcCMV(b)-calcCMV(a));else if(ordem==='cmv-asc')nac.sort((a,b)=>calcCMV(a)-calcCMV(b));const tb=document.getElementById('cmv-nac-tbody');if(tb)tb.innerHTML=nac.length?nac.map(p=>{const cmv=calcCMV(p);return`<tr><td class="tdl"><strong>${p.nome||p.sku}</strong></td><td class="tdc tmu">${p.sku}</td><td class="tdc"><span class="chip" style="background:#f0f4ff;color:#1d4ed8;font-size:10px;">${regraFiscal(p)}</span></td><td class="tdc">${fR(p.custo)}</td><td class="tdc td-imp">${p.st?fR(p.st):'—'}</td><td class="tdc td-imp">${pc(p.ipi)}</td><td class="tdc td-imp">${pc(p.icms)}</td><td class="tdc td-res">${fR(cmv)}</td></tr>`;}).join(''):`<tr><td colspan="8" class="nd">Nenhum produto nacional.</td></tr>`;}
-function rBaseAlertas(){const ps=LS.get('lb_p')||[];const alertas=ps.filter(p=>!p.ncm||!p.marca||!p.categoria);const el=document.getElementById('base-alertas');if(!el)return;if(!alertas.length){el.innerHTML='';return;}el.innerHTML=`<div class="cw" style="background:var(--ybg);border-color:var(--yellow);"><div class="ct" style="color:var(--yellow);">⚠️ Cadastros Incompletos (${alertas.length})</div>${alertas.map(p=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span class="chip ci">${p.sku}</span><span class="tsm">${p.nome||'—'}</span><span class="tsm tmu" style="margin-left:auto;">${[!p.ncm&&'NCM',!p.marca&&'Marca',!p.categoria&&'Categoria'].filter(Boolean).join(', ')}</span><button class="btn btn-sm" onclick="openPM(${p.id})">Editar</button></div>`).join('')}</div>`;}
+function rBaseAlertas(){const ps=LS.get('lb_p')||[];const alertas=ps.filter(p=>!p.ncm||!p.marca||!p.categoria);const el=document.getElementById('base-alertas');if(!el)return;if(!alertas.length){el.innerHTML='';return;}el.innerHTML=`<div class="cw" style="background:var(--ybg);border-color:var(--yellow);"><div class="ct" style="color:var(--yellow);">⚠️ Cadastros Incompletos (${alertas.length})</div>${alertas.map(p=>`<div class="flex fc g8" style="padding:5px 0;border-bottom:0.5px solid var(--border);"><span class="chip ci">${p.sku}</span><span class="tsm">${escH(p.nome||'—')}</span><span class="tsm tmu" style="margin-left:auto;">${[!p.ncm&&'NCM',!p.marca&&'Marca',!p.categoria&&'Categoria'].filter(Boolean).join(', ')}</span><button class="btn btn-sm" onclick="openPM(${p.id})">Editar</button></div>`).join('')}</div>`;}
 
 // ORGANIZADOR CMV
 function abrirOrganizador(){renderOrgTabela();document.getElementById('mod-organizador').classList.add('open');}
@@ -2429,7 +2421,7 @@ function baixarPlanilha(){const h='SKU\tNome\tTipo\tNCM\tPeso(g)\tCusto\tST\tIPI
 
 // EXPORTAR CMV
 function exportarRelatorioCmv(){document.getElementById('exp-data').value=td();document.getElementById('mod-cmv-exp').classList.add('open');}
-function gerarRelatorio(){const data=document.getElementById('exp-data').value||td();const clbs=LS.get('lb_clbs')||[];const clbsRef=clbs.filter(c=>!c.data||c.data<=data);const ps=LS.get('lb_p')||[];const prodsImp=ps.filter(p=>p.tipo==='Importado');let csv='SKU\tNome\tNCM\tCMV Médio\tEstoque Total\n';prodsImp.forEach(p=>{const med=calcCmvMed(p.sku,clbsRef);const allD=LS.get('lb_cmv_data')||{};const pData=allD[p.sku]||{};const est=Object.values(pData).reduce((s,d)=>s+parseFloat(d.est||0),0);csv+=`${p.sku}\t${p.nome||''}\t${p.ncm||''}\t${med?med.toFixed(2):''}\t${est}\n`;});const blob=new Blob(['\ufeff'+csv],{type:'text/tab-separated-values;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='relatorio_cmv_'+data+'.tsv';a.click();URL.revokeObjectURL(url);cM('mod-cmv-exp');toast('Relatório gerado!');}
+function gerarRelatorio(){const data=document.getElementById('exp-data').value||td();const clbs=LS.get('lb_clbs')||[];const clbsRef=clbs.filter(c=>!c.data||c.data<=data);const ps=LS.get('lb_p')||[];const prodsImp=ps.filter(p=>p.tipo==='Importado');let csv='SKU\tNome\tNCM\tCMV Médio\tEstoque Total\n';prodsImp.forEach(p=>{const med=calcCmvMed(p.sku,clbsRef);const allD=LS.get('lb_cmv_data')||{};const pData=allD[p.sku]||{};const est=Object.values(pData).reduce((s,d)=>s+parseFloat(d.est||0),0);csv+=`${p.sku}\t${escH(p.nome||'')}\t${p.ncm||''}\t${med?med.toFixed(2):''}\t${est}\n`;});const blob=new Blob(['\ufeff'+csv],{type:'text/tab-separated-values;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='relatorio_cmv_'+data+'.tsv';a.click();URL.revokeObjectURL(url);cM('mod-cmv-exp');toast('Relatório gerado!');}
 
 // GRÁFICOS CMV
 let chartCmv=null;
@@ -2448,7 +2440,7 @@ function toggleSidebar(){const sb=document.getElementById('sidebar');if(sb)sb.cl
 
 // REALTIME
 let _rtChannel=null;
-function initRealtime(){if(_rtChannel)return;_rtChannel=SB.channel('lb_realtime').on('postgres_changes',{event:'*',schema:'public',table:'produtos'},payload=>{/* Pacote 2: aplica TODA mudança vinda do banco (inclusive exclusão, desativação e mudanças sem 'atualizado_por', como as do STOKBOX), para esta tela nunca regravar um produto que já foi apagado ou alterado em outro lugar */const ps=LS.get('lb_p')||[];if(payload.eventType==='DELETE'){const o=payload.old||{};const ix=ps.findIndex(p=>(o.id!=null&&p.id===o.id)||(o.sku&&p.sku===o.sku));if(ix>=0){const sk=ps[ix].sku;ps.splice(ix,1);_setLocal('lb_p',ps);delete _pBase[sk];toast('🔄 '+sk+' foi removido em outro sistema');}return;}const n=payload.new;if(!n||!n.sku)return;const idx=ps.findIndex(p=>(n.id!=null&&p.id===n.id)||p.sku===n.sku);if(idx>=0&&ps[idx].sku!==n.sku){const skAnt=ps[idx].sku;delete _pBase[skAnt];if(!(CU&&n.atualizado_por===CU.user))toast('🔄 SKU '+skAnt+' foi trocado para '+n.sku+' por '+(n.atualizado_por||'outro sistema')+'. Recarregue a página para ver tudo atualizado.');}if(n.ativo===false){if(idx>=0){ps.splice(idx,1);_setLocal('lb_p',ps);toast('🔄 '+n.sku+' foi descontinuado');}delete _pBase[n.sku];return;}const novo={id:n.id,sku:n.sku,nome:n.nome,tipo:n.tipo||'Importado',ncm:n.ncm||'',peso:parseFloat(n.peso)||0,custo:parseFloat(n.custo)||0,st:parseFloat(n.st)||0,ipi:parseFloat(n.ipi)||0,pis:parseFloat(n.pis)||9.25,icms:parseFloat(n.icms)||0,marca:n.marca||'',categoria:n.categoria||'',meli:!!n.meli,shp:!!n.shp,amz:!!n.amz,tkt:!!n.tkt,mga:!!n.mga,variacao:!!n.variacao,upAt:n.atualizado_em?n.atualizado_em.substring(0,10):'',upBy:n.atualizado_por||''};if(idx>=0)ps[idx]=novo;else ps.push(novo);_setLocal('lb_p',ps);_baseProd(novo);if(n.atualizado_por&&CU&&n.atualizado_por!==CU.user)toast('🔄 '+n.sku+' atualizado por '+n.atualizado_por);}).on('postgres_changes',{event:'*',schema:'public',table:'marketplace_dados'},payload=>{if(payload.new&&payload.new.atualizado_por&&payload.new.atualizado_por!==CU.user){const mkt=LS.get('lb_m')||{};const k=payload.new.marketplace+'_'+payload.new.sku;const anterior=mkt[k]||{};const novoD={preco:parseFloat(payload.new.preco)||0,frete:(payload.new.frete!=null&&payload.new.frete!==0)?parseFloat(payload.new.frete):null,tar:parseFloat(payload.new.tar)||0,reb:parseFloat(payload.new.reb)||0,ads:parseFloat(payload.new.ads)||0};const mudouCampoVisivel=(parseFloat(anterior.preco)||0)!==novoD.preco||(anterior.frete??null)!==novoD.frete||(parseFloat(anterior.tar)||0)!==novoD.tar||(parseFloat(anterior.reb)||0)!==novoD.reb||(parseFloat(anterior.ads)||0)!==novoD.ads;mkt[k]=novoD;_cache['lb_m']=JSON.parse(JSON.stringify(mkt));try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}lU(payload.new.sku,payload.new.marketplace);if(mudouCampoVisivel)toast('🔄 '+payload.new.sku+' atualizado por '+payload.new.atualizado_por);}}).subscribe();}
+function initRealtime(){if(_rtChannel)return;_rtChannel=SB.channel('lb_realtime').on('postgres_changes',{event:'*',schema:'public',table:'produtos'},payload=>{/* Pacote 2: aplica TODA mudança vinda do banco (inclusive exclusão, desativação e mudanças sem 'atualizado_por', como as do STOKBOX), para esta tela nunca regravar um produto que já foi apagado ou alterado em outro lugar */const ps=LS.get('lb_p')||[];if(payload.eventType==='DELETE'){const o=payload.old||{};const ix=ps.findIndex(p=>(o.id!=null&&p.id===o.id)||(o.sku&&p.sku===o.sku));if(ix>=0){const sk=ps[ix].sku;ps.splice(ix,1);_setLocal('lb_p',ps);delete _pBase[sk];toast('🔄 '+sk+' foi removido em outro sistema');}return;}const n=payload.new;if(!n||!n.sku)return;const idx=ps.findIndex(p=>(n.id!=null&&p.id===n.id)||p.sku===n.sku);if(idx>=0&&ps[idx].sku!==n.sku){const skAnt=ps[idx].sku;delete _pBase[skAnt];if(!(CU&&n.atualizado_por===CU.user))toast('🔄 SKU '+skAnt+' foi trocado para '+n.sku+' por '+(n.atualizado_por||'outro sistema')+'. Recarregue a página para ver tudo atualizado.');}if(n.ativo===false){if(idx>=0){ps.splice(idx,1);_setLocal('lb_p',ps);toast('🔄 '+n.sku+' foi descontinuado');}delete _pBase[n.sku];return;}const novo={id:n.id,sku:n.sku,nome:n.nome,tipo:n.tipo||'Importado',ncm:n.ncm||'',peso:parseFloat(n.peso)||0,custo:parseFloat(n.custo)||0,st:parseFloat(n.st)||0,ipi:parseFloat(n.ipi)||0,pis:parseFloat(n.pis)||9.25,icms:parseFloat(n.icms)||0,marca:n.marca||'',categoria:n.categoria||'',meli:!!n.meli,shp:!!n.shp,amz:!!n.amz,tkt:!!n.tkt,mga:!!n.mga,variacao:!!n.variacao,upAt:n.atualizado_em?n.atualizado_em.substring(0,10):'',upBy:n.atualizado_por||''};if(idx>=0)ps[idx]=novo;else ps.push(novo);_setLocal('lb_p',ps);_baseProd(novo);if(n.atualizado_por&&CU&&n.atualizado_por!==CU.user)toast('🔄 '+n.sku+' atualizado por '+n.atualizado_por);}).on('postgres_changes',{event:'*',schema:'public',table:'marketplace_dados'},payload=>{if(payload.new&&payload.new.sku&&!(payload.new.atualizado_por&&CU&&payload.new.atualizado_por===CU.user)){const mkt=LS.get('lb_m')||{};const k=payload.new.marketplace+'_'+payload.new.sku;const anterior=mkt[k]||{};const novoD={preco:parseFloat(payload.new.preco)||0,frete:(payload.new.frete!=null&&payload.new.frete!==0)?parseFloat(payload.new.frete):null,tar:parseFloat(payload.new.tar)||0,reb:parseFloat(payload.new.reb)||0,ads:parseFloat(payload.new.ads)||0};const mudouCampoVisivel=(parseFloat(anterior.preco)||0)!==novoD.preco||(anterior.frete??null)!==novoD.frete||(parseFloat(anterior.tar)||0)!==novoD.tar||(parseFloat(anterior.reb)||0)!==novoD.reb||(parseFloat(anterior.ads)||0)!==novoD.ads;mkt[k]=novoD;_cache['lb_m']=JSON.parse(JSON.stringify(mkt));try{localStorage.setItem('lb_m',JSON.stringify(mkt));}catch{}lU(payload.new.sku,payload.new.marketplace);if(mudouCampoVisivel)toast('🔄 '+payload.new.sku+' atualizado por '+(payload.new.atualizado_por||'outro sistema'));}}).subscribe();}
 
 // PRESENÇA
 let _presenceChannel=null;
@@ -2483,7 +2475,7 @@ function abrirIncompletos(){
       <div style="padding:8px 12px;">
         ${prods.map(p=>`<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;gap:8px;align-items:center;">
           <span style="font-weight:700;color:var(--accent2);min-width:120px;">${p.sku||'(sem SKU)'}</span>
-          <span style="color:var(--text2);">${p.nome||'(sem nome)'}</span>
+          <span style="color:var(--text2);">${escH(p.nome||'(sem nome)')}</span>
           <span class="chip" style="font-size:10px;background:#f0f4ff;color:#1d4ed8;margin-left:auto;">${p.tipo||'(sem tipo)'}</span>
         </div>`).join('')}
       </div>
@@ -3084,7 +3076,7 @@ async function nfLerArquivo(file){
   if(!nome.endsWith('.pdf'))throw new Error('Envie o PDF (DANFE) ou o XML da nota.');
   if(!window.pdfjsLib)throw new Error('A biblioteca de PDF não carregou (verifique a internet e recarregue). Se tiver, use o XML da nota.');
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
   let linhas=[];
   for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();linhas=linhas.concat(nfPdfLinhas(tc.items.map(i=>({str:i.str,x:i.transform[4],y:i.transform[5]}))));}
   const nf=nfParsePdfLinhas(linhas);
@@ -3563,7 +3555,7 @@ function cuRegistrarHistorico(itens,quem){
   const h=LS.get('lb_h')||[];
   itens.forEach(x=>{
     const a=x.pAntes,d=x.pDepois;if(!a||!d)return;
-    const mk=(campo,ant,novo,isTxt)=>{const o={id:Date.now()+Math.random(),data:td(),sku:x.sku,nome:x.nome||x.sku,tipo:d.tipo,campo,ant,novo,var:'—',user:quem||'—'};
+    const mk=(campo,ant,novo,isTxt)=>{const o={id:Date.now()+Math.random(),data:td(),em:new Date().toISOString(),origem:'Entrada de NF',sku:x.sku,nome:x.nome||x.sku,tipo:d.tipo,campo,ant,novo,var:'—',user:quem||'—'};
       if(isTxt)o.isTxt=true;else{const A=parseFloat(ant)||0,N=parseFloat(novo)||0;o.ant=A;o.novo=N;if(A>0){const v=((N-A)/A*100).toFixed(2);o.var=(N>=A?'+':'')+v+'%';}}return o;};
     if(a.tipo!==d.tipo)h.push(mk('Tipo',a.tipo,d.tipo,true));
     // um único registro de custo, no padrão do tipo NOVO: Importado = Custo NF · Nacional/Terceiro = CMV Contábil
@@ -4141,11 +4133,390 @@ async function sbSalvarCmvNacionais(prods){
   }
 }
 
+
+/* ==================== PACOTE 7 (18/12/2026) ==================== */
+const VERSAO_PREC='2026.12.18-p7';
+const MUDANCAS_PREC=[['18/12/2026',[
+  'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
+  'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
+  'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
+  'Histórico: cópias repetidas escondidas (botão "Mostrar duplicados"), hora real da alteração, coluna Origem, "Ocultar" com motivo (administrador) no lugar de Excluir, exportar para Excel e leitura de todos os registros (sem o limite de 1000).',
+  'Criar kit grava só os preços do kit (não regrava os outros produtos).',
+  'Mudanças de preço feitas em outro sistema (sem usuário) também atualizam a tela na hora.',
+  'Proteções de segurança: textos escapados (XSS), regra CSP do navegador, leitor de PDF sem execução de código e bibliotecas atualizadas.'
+]]];
+function escH(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function normTxt(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]/g,'').toUpperCase();}
+function souAdminGlobal(){const s=LBAuth.sessao();return !!(s&&s.admin);}
+function abrirMudancasPrec(){const ov=document.createElement('div');ov.className='mov open';ov.innerHTML=`<div class="modal" style="max-width:640px;"><div class="mh"><div class="mt">O que mudou no Hub de Precificação</div><button class="mx" onclick="this.closest('.mov').remove()">✕</button></div><div style="max-height:65vh;overflow:auto;padding:4px 2px;">${MUDANCAS_PREC.map(([d,l])=>`<div style="font-weight:700;margin:8px 0 4px;">${escH(d)}</div><ul style="margin:0 0 8px 18px;font-size:13px;line-height:1.5;">${l.map(x=>`<li>${escH(x)}</li>`).join('')}</ul>`).join('')}</div></div>`;ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});document.body.appendChild(ov);}
+
+/* ---- leitura sem o limite de 1000 linhas ---- */
+async function sbTodos(tabela,ordem,asc){let todos=[];for(let de=0;;de+=1000){let q=SB.from(tabela).select('*');if(ordem)q=q.order(ordem,{ascending:!!asc});const r=await q.range(de,de+999);if(r.error)return{data:null,error:r.error};todos=todos.concat(r.data||[]);if(!r.data||r.data.length<1000)break;}return{data:todos,error:null};}
+function dataBR(iso){try{return new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});}catch{return String(iso||'').substring(0,10);}}
+
+/* ---- Arquivar / restaurar / excluir de vez ---- */
+async function arquivarProd(){
+  if(!ePid){toast('Nenhum produto selecionado','e');return;}
+  const p=(LS.get('lb_p')||[]).find(x=>x.id===ePid);if(!p)return;
+  if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco — nada foi alterado. Recarregue a página.','e');return;}
+  if(!confirm('Arquivar o produto "'+p.sku+' — '+(p.nome||p.sku)+'"?\n\nEle sai das listas do Hub de Precificação e do STOKBOX, mas TODOS os dados continuam guardados. Para trazer de volta: Base de Dados → Arquivados → Restaurar.'))return;
+  const sku=p.sku,agora=new Date().toISOString();
+  const{error}=await SB.from('produtos').update({ativo:false,arquivado_em:agora,arquivado_por:CU?CU.user:null,atualizado_em:agora,atualizado_por:CU?CU.user:null}).eq('sku',sku);
+  if(error){toast('⚠️ Não consegui arquivar '+sku+': '+error.message,'e');return;}
+  _setLocal('lb_p',(LS.get('lb_p')||[]).filter(x=>x.sku!==sku));delete _pBase[sku];
+  cM('mprod');rBase();toast('Produto '+sku+' arquivado. Dá para restaurar em Arquivados.');
+}
+async function abrirArquivados(){
+  const{data,error}=await SB.from('produtos').select('sku,nome,tipo,marca,arquivado_em,arquivado_por,atualizado_em').eq('ativo',false).order('sku');
+  if(error){toast('Erro ao carregar arquivados: '+error.message,'e');return;}
+  const{data:est}=await SB.from('estoque_atual').select('sku,saldo').in('sku',(data||[]).map(p=>p.sku));
+  const saldo={};(est||[]).forEach(e=>saldo[e.sku]=(saldo[e.sku]||0)+(e.saldo||0));
+  const adm=souAdminGlobal();
+  let ov=document.getElementById('mov-arq');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='mov-arq';ov.className='mov open';
+  ov.innerHTML=`<div class="modal" style="max-width:900px;"><div class="mh"><div class="mt">Produtos arquivados (${(data||[]).length})</div><button class="mx" onclick="this.closest('.mov').remove()">✕</button></div>
+  <div class="tw" style="max-height:65vh;overflow:auto;"><table><thead><tr><th class="th-sku">SKU</th><th class="th-sku" style="text-align:left;">Nome</th><th class="th-sku">Tipo</th><th class="th-sku">Arquivado em</th><th class="th-sku">Por</th><th class="th-sku">Estoque</th><th class="th-sku"></th></tr></thead><tbody>
+  ${(data||[]).map(p=>`<tr><td class="tdc"><strong>${escH(p.sku)}</strong></td><td class="tdl">${escH(p.nome||'—')}</td><td class="tdc">${escH(p.tipo||'')}</td><td class="tdc tmu">${p.arquivado_em?new Date(p.arquivado_em).toLocaleDateString('pt-BR'):(p.atualizado_em?new Date(p.atualizado_em).toLocaleDateString('pt-BR')+'*':'—')}</td><td class="tdc tmu">${escH(p.arquivado_por||'—')}</td><td class="tdc">${saldo[p.sku]?'<b style="color:var(--red)">'+saldo[p.sku]+'</b>':'0'}</td>
+  <td class="tdc" style="white-space:nowrap;"><button class="btn btn-sm" data-rest="${escH(p.sku)}">Restaurar</button>${adm?` <button class="btn btn-sm btn-d" data-exc="${escH(p.sku)}">Excluir de vez</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="nd">Nenhum produto arquivado.</td></tr>'}
+  </tbody></table></div><div class="tsm tmu" style="margin-top:8px;">* produtos descontinuados antes de 18/12/2026 mostram a data da última alteração.</div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>restaurarProd(b.dataset.rest));
+  ov.querySelectorAll('[data-exc]').forEach(b=>b.onclick=()=>excluirDeVezProd(b.dataset.exc));
+}
+async function restaurarProd(sku){
+  if(!confirm('Restaurar o produto '+sku+'? Ele volta para as listas do Hub de Precificação e do STOKBOX.'))return false;
+  const{error}=await SB.from('produtos').update({ativo:true,arquivado_em:null,arquivado_por:null,atualizado_em:new Date().toISOString(),atualizado_por:CU?CU.user:null}).eq('sku',sku);
+  if(error){toast('Erro ao restaurar: '+error.message,'e');return false;}
+  await sbLoad();const ov=document.getElementById('mov-arq');if(ov)ov.remove();rBase();toast('✅ '+sku+' restaurado.');return true;
+}
+function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo||'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+async function excluirDeVezProd(sku){
+  if(!souAdminGlobal()){toast('Só administradores podem excluir de vez.','e');return;}
+  const{data:pv,error}=await SB.rpc('exclusao_previa_produto',{p_sku:sku});
+  if(error||!pv||!pv.ok){toast((pv&&pv.erro)||(error&&error.message)||'Erro','e');return;}
+  const lista=o=>Object.entries(o||{}).map(([k,v])=>`<li>${escH(k)}: <b>${v}</b></li>`).join('');
+  const ov=document.createElement('div');ov.className='mov open';ov.style.zIndex=100001;
+  ov.innerHTML=`<div class="modal" style="max-width:560px;"><div class="mh"><div class="mt" style="color:var(--red)">Excluir de vez ${escH(sku)}</div><button class="mx" onclick="this.closest('.mov').remove()">✕</button></div>
+   ${pv.saldo_total>0?`<div style="background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;margin-bottom:10px;font-weight:700;">⚠️ Este produto ainda tem ${pv.saldo_total} unidade(s) em estoque nos canais. Excluir vai tirar esse saldo do STOKBOX.</div>`:''}
+   <div style="font-size:13px;"><b>Será apagado:</b><ul style="margin:4px 0 8px 18px;">${lista(pv.apaga)}</ul><b>Fica guardado (histórico):</b><ul style="margin:4px 0 8px 18px;">${lista(pv.guarda)}</ul>
+   Antes de apagar, o sistema baixa um arquivo de backup no seu computador e guarda outra cópia no banco. <b>Não dá para desfazer pela tela.</b></div>
+   <div class="fg" style="margin-top:10px;"><label class="fl">Digite o SKU para confirmar</label><input type="text" class="full" id="exc-conf" autocomplete="off"></div>
+   <div class="flex g8" style="justify-content:flex-end;margin-top:12px;"><button class="btn" onclick="this.closest('.mov').remove()">Cancelar</button><button class="btn btn-d" id="exc-ok" disabled>Baixar backup e excluir</button></div></div>`;
+  document.body.appendChild(ov);
+  const inp=ov.querySelector('#exc-conf'),bt=ov.querySelector('#exc-ok');
+  inp.oninput=()=>{bt.disabled=inp.value!==sku;};
+  bt.onclick=async()=>{
+    bt.disabled=true;bt.textContent='Baixando backup…';
+    const tabs=['produtos','marketplace_dados','observacoes','cmv_skus','cmv_nacionais','estoque_atual','estoque_futuro_medias','estoque_futuro_grupo_produtos','estoque_futuro_lote_itens','estoque_futuro_fechamentos'];
+    const bk={sku,gerado_em:new Date().toISOString(),por:CU?CU.user:null};
+    for(const t of tabs){const r=await SB.from(t).select('*').eq('sku',sku);if(r.error){toast('Não consegui gerar o backup ('+t+'): nada foi apagado.','e');bt.textContent='Baixar backup e excluir';bt.disabled=false;return;}bk[t]=r.data;}
+    baixarArquivo('backup_exclusao_'+sku.replace(/[^A-Za-z0-9_-]/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(bk,null,2));
+    bt.textContent='Excluindo…';
+    const{data:r,error:e2}=await SB.rpc('excluir_produto_de_vez',{p_sku:sku,p_confirmacao:inp.value});
+    if(e2||!r||!r.ok){toast('Não foi excluído: '+((r&&r.erro)||(e2&&e2.message)),'e');bt.textContent='Baixar backup e excluir';bt.disabled=false;return;}
+    ov.remove();_setLocal('lb_p',(LS.get('lb_p')||[]).filter(x=>x.sku!==sku));delete _pBase[sku];
+    const m=LS.get('lb_m')||{};Object.keys(m).forEach(k=>{if(k.endsWith('_'+sku)&&k.split('_').slice(1).join('_')===sku)delete m[k];});_setLocal('lb_m',m);
+    abrirArquivados();rBase();toast('Produto '+sku+' excluído de vez. Backup baixado.');
+  };
+}
+
+/* ---- Histórico ---- */
+async function ocultarHist(id){
+  if(!souAdminGlobal()){toast('Só administradores podem ocultar registros do histórico.','e');return;}
+  const motivo=prompt('Por que ocultar este registro? (fica guardado, só não aparece na lista)');
+  if(motivo===null)return;if(!motivo.trim()){toast('Informe o motivo.','e');return;}
+  const{error}=await SB.from('historico_custos').update({oculto:true,oculto_motivo:motivo.trim().slice(0,300),oculto_por:CU?CU.user:null,oculto_em:new Date().toISOString()}).eq('id',id);
+  if(error){toast('Erro ao ocultar: '+error.message,'e');return;}
+  const h=LS.get('lb_h')||[];const it=h.find(x=>String(x.id)===String(id));if(it){it.oculto=true;it.ocMot=motivo.trim();}_setLocal('lb_h',h);rHist();toast('Registro ocultado.');
+}
+function _histFiltrado(){
+  const de=(document.getElementById('hist-de')||{value:''}).value,ate=(document.getElementById('hist-ate')||{value:''}).value;
+  const ordem=(document.getElementById('hist-ordem')||{value:'recente'}).value;
+  const verDup=!!(document.getElementById('hist-dup')||{}).checked,verOc=!!(document.getElementById('hist-oc')||{}).checked;
+  const ps=LS.get('lb_p')||[];const tipoMap={};ps.forEach(p=>tipoMap[p.sku]=p.tipo);
+  let h=(LS.get('lb_h')||[]).slice();
+  const nDup=h.filter(x=>x.dup).length,nOc=h.filter(x=>x.oculto).length;
+  if(!verDup)h=h.filter(x=>!x.dup);
+  if(!verOc)h=h.filter(x=>!x.oculto);
+  h=h.filter(x=>{const t=x.tipo||(tipoMap[x.sku])||'Importado';if(histTab==='imp')return t==='Importado';return t==='Nacional'||t==='Terceiro Importado';});
+  if(de)h=h.filter(x=>x.data&&x.data>=de);
+  if(ate)h=h.filter(x=>x.data&&x.data<=ate);
+  {const cf=(document.getElementById('hist-campo')||{value:''}).value;if(cf==='tipo')h=h.filter(x=>x.campo==='Tipo');else if(cf)h=h.filter(x=>(x.campo||'Custo NF')===cf);}
+  const filtro=document.getElementById('hist-filtro');
+  if(filtro){const cur=filtro.value;const skus=[...new Set(h.map(x=>x.sku))].sort();filtro.innerHTML='<option value="">Todos os produtos</option>'+skus.map(s=>`<option value="${escH(s)}" ${cur===s?'selected':''}>${escH(s)}</option>`).join('');filtro.value=skus.includes(cur)?cur:'';}
+  const fv=filtro?filtro.value:'';if(fv)h=h.filter(x=>x.sku===fv);
+  const chave=x=>x.em||((x.data||'')+'T12:00:00');
+  if(ordem==='recente')h.sort((a,b)=>chave(b).localeCompare(chave(a)));
+  else if(ordem==='antigo')h.sort((a,b)=>chave(a).localeCompare(chave(b)));
+  else if(ordem==='sku-az')h.sort((a,b)=>(a.sku||'').localeCompare(b.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));
+  else if(ordem==='sku-za')h.sort((a,b)=>(b.sku||'').localeCompare(a.sku||''));
+  const info=document.getElementById('hist-info');if(info)info.textContent=(nDup?nDup+' cópia(s) repetida(s)'+(verDup?' visíveis':' escondidas'):'')+(nOc?(nDup?' · ':'')+nOc+' oculto(s)'+(verOc?' visíveis':' escondidos'):'');
+  return{h,tipoMap};
+}
+function _histDataHora(x){const d=x.data?x.data.split('-').reverse().join('/'):'—';if(x.em&&x.origem){try{return d+' '+new Date(x.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});}catch{}}return d;}
+function rHist(){
+  const{h,tipoMap}=_histFiltrado();const adm=souAdminGlobal();
+  const tb=document.getElementById('tbb-hist');
+  if(tb)tb.innerHTML=h.length?h.map(x=>{
+    const pos=x.var&&x.var.startsWith('+'),neg=x.var&&x.var.startsWith('-');
+    const tipo=x.tipo||(tipoMap[x.sku]||'—');
+    const est=x.oculto?' style="opacity:.55;background:#f8fafc"':x.dup?' style="opacity:.6"':x.campo==='Tipo'?' style="background:#eff6ff"':'';
+    const marca=x.oculto?`<div class="tsm" style="color:var(--red)">oculto: ${escH(x.ocMot||'')}</div>`:x.dup?'<div class="tsm tmu">cópia repetida</div>':'';
+    return`<tr${est}><td class="tdc tmu">${_histDataHora(x)}</td><td class="tdc"><strong>${escH(x.sku)}</strong></td><td class="tdl">${escH(x.nome||'—')}${marca}</td><td class="tdc"><span class="chip ${tipo==='Importado'?'ci':'cna'}">${escH(tipo)}</span></td><td class="tdc">${_campoChip(x)}</td><td class="tdc" style="color:var(--red);font-weight:700;">${x.isTxt?escH(x.ant||'—'):(x.ant!=null?'R$ '+fn(x.ant):'—')}</td><td class="tdc" style="color:var(--green);font-weight:700;">${x.isTxt?escH(x.novo||'—'):(x.novo!=null?'R$ '+fn(x.novo):'—')}</td><td class="tdc ${pos?'hp':neg?'hn':''}" style="font-weight:700;">${escH(x.var||'—')}</td><td class="tdc tmu">${escH(x.user||'—')}</td><td class="tdc tmu">${escH(x.origem||'—')}</td><td class="tdc">${adm&&!x.oculto&&x.db?`<button class="btn btn-sm" onclick="ocultarHist('${escH(x.id)}')">Ocultar</button>`:''}</td></tr>`;
+  }).join(''):`<tr><td colspan="11" class="nd">Nenhum registro encontrado.</td></tr>`;
+}
+function exportarHistExcel(){
+  const{h,tipoMap}=_histFiltrado();
+  const linhas=[['Data','Hora','SKU','Nome','Tipo','Campo','Anterior','Novo','Variação','Usuário','Origem','Situação']];
+  h.forEach(x=>{const hora=x.em&&x.origem?new Date(x.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'';
+    linhas.push([x.data?x.data.split('-').reverse().join('/'):'',hora,x.sku,x.nome||'',x.tipo||tipoMap[x.sku]||'',x.campo||'Custo NF',x.isTxt?(x.ant??''):(x.ant!=null?Number(x.ant):''),x.isTxt?(x.novo??''):(x.novo!=null?Number(x.novo):''),x.var||'',x.user||'',x.origem||'',x.oculto?'oculto: '+(x.ocMot||''):x.dup?'cópia repetida':'']);});
+  const ws=XLSX.utils.aoa_to_sheet(linhas);ws['!cols']=[{wch:11},{wch:6},{wch:16},{wch:40},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:12},{wch:22},{wch:24}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Histórico');
+  XLSX.writeFile(wb,'historico_custos_'+(histTab==='imp'?'importados':'nacionais')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+/* ---- Login novo ---- */
+async function entrarComSessao(s){
+  if(!(s.admin||(s.abas||[]).includes('precificacao'))){await LBAuth.sair(true);mostrarLoginPrec('Seu usuário não tem acesso ao Hub de Precificação.');return;}
+  CU={id:s.usuario,nome:s.nome||s.usuario,user:s.usuario,perfil:'admin'};
+  document.getElementById('login-screen').style.display='none';
+  await sbLoad();initData();
+  setTimeout(()=>{try{cmvMedioAgendar();}catch(e){}},4000);
+  document.getElementById('app').style.display='flex';buildSB();nav('dash');
+}
+function mostrarLoginPrec(msg){document.getElementById('app').style.display='none';document.getElementById('login-screen').style.display='flex';const e=document.getElementById('lerr');e.textContent=msg||'Usuário ou senha incorretos.';e.style.display=msg?'block':'none';}
+
+/* ---- SKU novo: arquivado igual ou parecido ---- */
+async function conferirSkuNovo(sku){
+  const{data,error}=await SB.from('produtos').select('sku,nome,ativo');
+  if(error){toast('Não consegui conferir o SKU: '+error.message,'e');return;}
+  const todos=data||[];
+  const arq=todos.find(p=>p.sku===sku&&p.ativo===false);
+  if(arq){toast('O SKU '+sku+' já existe, ARQUIVADO ('+(arq.nome||'')+'). Restaure em Arquivados em vez de cadastrar de novo.','e');abrirArquivados();return;}
+  const n=normTxt(sku);const par=todos.filter(p=>p.sku!==sku&&normTxt(p.sku)===n);
+  if(par.length&&!confirm('Já existe SKU parecido (ignorando maiúsculas, espaços, acentos e símbolos):\n\n'+par.map(p=>p.sku+' — '+(p.nome||'')+(p.ativo===false?' (arquivado)':'')).join('\n')+'\n\nCadastrar '+sku+' mesmo assim?'))return;
+  window._skuConferido=sku;saveProd();
+}
+/* ==================== FIM PACOTE 7 ==================== */
+
+/* ===================== LOGIN ÚNICO LOGBOX (Pacote 7 — 18/12/2026) =====================
+   Mesmo bloco nos 3 hubs. Login de verdade (Supabase Auth), conferido no servidor (função auth-entrar):
+   1º acesso com a senha antiga → cria o login novo e pede senha nova; 5 erros → bloqueia 15 min.
+   Tela "Acessos" (só admin): usuários, resetar senha, desbloquear, acessos por sistema e registro de acessos. */
+const LBAuth = (() => {
+  let C = null;          // { cli, url, anon, sistema, onPronto(sess), mostrarLogin(msg) }
+  let SESS = null;       // resultado de imp_sessao_auth: { token, usuario, nome, admin, abas, edita, trocar_senha }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const ABAS = {
+    'Hub de Precificação': [['precificacao', 'Acesso ao Hub de Precificação']],
+    'STOKBOX': [['sb-estoque', 'Estoque'], ['sb-contagem', 'Contagem'], ['sb-integracoes', 'Integrações'], ['sb-historico', 'Histórico de contagens']],
+    'Hub de Importação': [['dashboard', 'Dashboard'], ['ph-dashanalitico', 'Dashboard analítico'], ['v-config', 'Configurações'], ['v-regras-fiscais', 'Regras Fiscais 2027'],
+      ['v-ncm', 'Base NCM'], ['v-precificacoes', 'Precificações'], ['v-pedidos', 'Pedidos'], ['v-produtos', 'Banco de Dados'], ['fabricas', 'Fábricas'],
+      ['v-estoquefuturo', 'Estoque Futuro'], ['ph-planejamento-logbox', 'Planejamento LOGBOX'], ['ph-planejamento-mti', 'Planejamento MTI'],
+      ['ph-pl-logbox', 'Packing List LOGBOX'], ['ph-pl-mti', 'Packing List MTI'], ['ph-docexport', 'Emitir P. List + Invoice'], ['ph-status', 'Status dos Contêineres'],
+      ['ph-arquivo', 'Arquivo dos Contêineres'], ['ph-prevcustos', 'Previsão dos Custos'], ['ph-nfe', 'Apoio NFe'], ['ph-fechcontainer', 'Fechamento Container'],
+      ['ph-precificacaocontainer', 'Precificação Container'], ['ph-painelgeral', 'Painel Financeiro Geral']]
+  };
+
+  function estilo() {
+    if (document.getElementById('lbauth-css')) return;
+    const st = document.createElement('style'); st.id = 'lbauth-css';
+    st.textContent = `.lba-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:100000;font-family:inherit}
+.lba-box{background:#fff;color:#0f172a;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.3);width:min(440px,94vw);max-height:90vh;overflow:auto;padding:22px}
+.lba-box.grande{width:min(1000px,96vw)}
+.lba-box h3{margin:0 0 6px;font-size:18px}.lba-box p{margin:0 0 12px;font-size:13px;color:#475569}
+.lba-box label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px;color:#334155}
+.lba-box input[type=password],.lba-box input[type=text]{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+.lba-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.lba-btn{padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:13px}
+.lba-btn.pri{background:#0f172a;color:#fff;border-color:#0f172a}.lba-btn.red{color:#b91c1c;border-color:#fca5a5}
+.lba-btn:disabled{opacity:.5;cursor:default}.lba-err{color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px}
+.lba-tab{width:100%;border-collapse:collapse;font-size:12.5px}.lba-tab th,.lba-tab td{border-bottom:1px solid #e2e8f0;padding:6px 8px;text-align:left;vertical-align:top}
+.lba-tab th{background:#f8fafc;font-weight:600}.lba-tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#e2e8f0;margin:1px}
+.lba-tag.ok{background:#dcfce7;color:#166534}.lba-tag.no{background:#fee2e2;color:#991b1b}.lba-tag.am{background:#fef3c7;color:#92400e}
+.lba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;font-size:12.5px}
+.lba-grid label{font-weight:400;margin:2px 0;display:flex;gap:6px;align-items:center}
+.lba-sec{margin-top:12px;padding-top:8px;border-top:1px solid #e2e8f0;font-weight:700;font-size:13px}
+.lba-abas button{margin-right:6px}`;
+    document.head.appendChild(st);
+  }
+  function modal(html, grande) {
+    estilo();
+    const ov = document.createElement('div'); ov.className = 'lba-ov';
+    ov.innerHTML = `<div class="lba-box${grande ? ' grande' : ''}">${html}</div>`;
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  async function chamar(fn, corpo, comLogin) {
+    const h = { 'Content-Type': 'application/json', apikey: C.anon };
+    if (comLogin) {
+      const { data } = await C.cli.auth.getSession();
+      h.Authorization = 'Bearer ' + (data?.session?.access_token || C.anon);
+    } else h.Authorization = 'Bearer ' + C.anon;
+    const r = await fetch(`${C.url}/functions/v1/${fn}`, { method: 'POST', headers: h, body: JSON.stringify({ ...corpo, sistema: C.sistema }) });
+    let j = null; try { j = await r.json(); } catch (_) { }
+    return j || { ok: false, erro: 'Falha de conexão (' + r.status + ').' };
+  }
+
+  async function abrirSessao() {
+    const { data, error } = await C.cli.rpc('imp_sessao_auth');
+    if (error || !data || !data.ok) return { ok: false, erro: (data && data.erro) || 'Não foi possível abrir sua sessão.' };
+    SESS = data;
+    if (SESS.trocar_senha) {
+      const ok = await trocarSenha(true);
+      if (!ok) { await sair(true); return { ok: false, erro: 'É preciso criar uma senha nova para continuar.' }; }
+      SESS.trocar_senha = false;
+    }
+    C.onPronto(SESS);
+    return { ok: true };
+  }
+
+  async function iniciar(cfg) {
+    C = cfg;
+    const { data } = await C.cli.auth.getSession();
+    if (!data?.session) { C.mostrarLogin(''); return; }
+    const r = await abrirSessao();
+    if (!r.ok) { await C.cli.auth.signOut().catch(() => { }); C.mostrarLogin(r.erro === 'Faça login.' ? '' : r.erro); }
+  }
+
+  async function entrar(usuario, senha) {
+    const r = await chamar('auth-entrar', { usuario, senha }, false);
+    if (!r.ok) return r;
+    const { error } = await C.cli.auth.setSession(r.session);
+    if (error) return { ok: false, erro: 'Não consegui abrir a sessão: ' + error.message };
+    return await abrirSessao();
+  }
+
+  async function sair(semRecarregar) {
+    try { if (SESS?.token) await C.cli.rpc('imp_logout', { p_token: SESS.token }); } catch (_) { }
+    try { await C.cli.auth.signOut(); } catch (_) { }
+    SESS = null;
+    if (!semRecarregar) location.reload();
+  }
+
+  function trocarSenha(forcado) {
+    return new Promise(res => {
+      const ov = modal(`<h3>${forcado ? 'Crie sua senha nova' : 'Trocar minha senha'}</h3>
+        <p>${forcado ? 'Primeiro acesso no login novo (ou senha temporária): crie uma senha só sua. ' : ''}Use pelo menos 8 caracteres, com letras e números. Não compartilhe com ninguém.</p>
+        <label>Senha nova</label><input type="password" id="lba-s1" autocomplete="new-password">
+        <label>Repita a senha nova</label><input type="password" id="lba-s2" autocomplete="new-password">
+        <div class="lba-err" id="lba-err"></div>
+        <div class="lba-btns">${forcado ? '<button class="lba-btn" id="lba-x">Sair</button>' : '<button class="lba-btn" id="lba-x">Cancelar</button>'}<button class="lba-btn pri" id="lba-ok">Salvar senha</button></div>`);
+      const q = id => ov.querySelector('#' + id);
+      setTimeout(() => q('lba-s1').focus(), 50);
+      q('lba-x').onclick = () => { ov.remove(); res(false); };
+      q('lba-ok').onclick = async () => {
+        const s1 = q('lba-s1').value, s2 = q('lba-s2').value;
+        if (s1.length < 8 || !/[A-Za-z]/.test(s1) || !/\d/.test(s1)) { q('lba-err').textContent = 'A senha precisa ter 8 caracteres ou mais, com letras e números.'; return; }
+        if (s1 !== s2) { q('lba-err').textContent = 'As duas senhas não são iguais.'; return; }
+        q('lba-ok').disabled = true; q('lba-err').textContent = '';
+        const { error } = await C.cli.auth.updateUser({ password: s1 });
+        if (error) { q('lba-ok').disabled = false; q('lba-err').textContent = /same|different/i.test(error.message) ? 'A senha nova precisa ser diferente da atual.' : 'Não consegui salvar: ' + error.message; return; }
+        await C.cli.rpc('acesso_senha_trocada');
+        ov.remove(); res(true);
+        if (!forcado) alert('Senha trocada.');
+      };
+      ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
+    });
+  }
+
+  function mostrarSenhaTemp(usuario, senha) {
+    const ov = modal(`<h3>Senha temporária de ${esc(usuario)}</h3>
+      <p>Passe esta senha para a pessoa por um canal seguro (pessoalmente ou ligação). Ela vai precisar criar uma senha nova no primeiro login. Esta senha não aparece de novo.</p>
+      <div style="font:600 20px monospace;padding:12px;background:#f1f5f9;border-radius:8px;text-align:center;user-select:all">${esc(senha)}</div>
+      <div class="lba-btns"><button class="lba-btn pri" id="lba-ok">Fechar</button></div>`);
+    ov.querySelector('#lba-ok').onclick = () => ov.remove();
+  }
+
+  async function acessos() {
+    if (!SESS?.admin) { alert('Só administradores.'); return; }
+    const ov = modal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Acessos</h3><button class="lba-btn" id="lba-fechar">Fechar</button></div>
+      <div class="lba-abas" style="margin:8px 0 12px"><button class="lba-btn pri" data-v="u">Usuários</button><button class="lba-btn" data-v="l">Registro de acessos</button><button class="lba-btn" data-v="n">+ Novo usuário</button></div>
+      <div id="lba-corpo">Carregando…</div>`, true);
+    const corpo = ov.querySelector('#lba-corpo');
+    ov.querySelector('#lba-fechar').onclick = () => ov.remove();
+    ov.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+      ov.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('pri', x === b));
+      ({ u: usuarios, l: registro, n: () => editar(null) })[b.dataset.v]();
+    });
+
+    async function usuarios() {
+      corpo.textContent = 'Carregando…';
+      const r = await chamar('auth-admin', { acao: 'listar' }, true);
+      if (!r.ok) { corpo.textContent = r.erro; return; }
+      const fmt = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+      corpo.innerHTML = `<table class="lba-tab"><thead><tr><th>Usuário</th><th>Situação</th><th>Acesso</th><th>Último acesso</th><th></th></tr></thead><tbody>${r.usuarios.map(u => {
+        const bloq = u.bloqueado_ate && new Date(u.bloqueado_ate) > new Date();
+        const sit = [!u.ativo ? '<span class="lba-tag no">Inativo</span>' : '<span class="lba-tag ok">Ativo</span>',
+          u.migrado ? '' : '<span class="lba-tag am">Ainda não entrou no login novo</span>',
+          bloq ? `<span class="lba-tag no">Bloqueado até ${fmt(u.bloqueado_ate)}</span>` : '',
+          u.trocar_senha && u.migrado ? '<span class="lba-tag am">Vai criar senha nova</span>' : ''].join(' ');
+        const ac = u.admin ? '<span class="lba-tag ok">Administrador (tudo)</span>' : `${(u.abas || []).length} aba(s), edita ${(u.edita || []).length}`;
+        return `<tr><td><b>${esc(u.usuario)}</b><br><span style="color:#64748b">${esc(u.nome || '')}</span></td><td>${sit}</td><td>${ac}</td><td>${fmt(u.ultimo_acesso)}</td>
+          <td style="white-space:nowrap"><button class="lba-btn" data-ed="${esc(u.usuario)}">Acessos</button> <button class="lba-btn" data-rs="${esc(u.usuario)}">Resetar senha</button>${bloq ? ` <button class="lba-btn" data-db="${esc(u.usuario)}">Desbloquear</button>` : ''}</td></tr>`;
+      }).join('')}</tbody></table>`;
+      corpo.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editar(r.usuarios.find(x => x.usuario === b.dataset.ed)));
+      corpo.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => {
+        if (!confirm(`Gerar uma senha temporária para ${b.dataset.rs}? A senha atual dele deixa de funcionar.`)) return;
+        const x = await chamar('auth-admin', { acao: 'resetar_senha', usuario: b.dataset.rs }, true);
+        if (!x.ok) { alert(x.erro); return; }
+        mostrarSenhaTemp(b.dataset.rs, x.senha_temporaria); usuarios();
+      });
+      corpo.querySelectorAll('[data-db]').forEach(b => b.onclick = async () => {
+        const x = await chamar('auth-admin', { acao: 'desbloquear', usuario: b.dataset.db }, true);
+        if (!x.ok) alert(x.erro); usuarios();
+      });
+    }
+
+    async function registro() {
+      corpo.textContent = 'Carregando…';
+      const r = await chamar('auth-admin', { acao: 'log' }, true);
+      if (!r.ok) { corpo.textContent = r.erro; return; }
+      const nomes = { login: 'Login', migracao: '1º acesso (login novo)', admin_resetar_senha: 'Resetou senha', admin_desbloquear: 'Desbloqueou', admin_salvar: 'Mudou acessos', admin_criar: 'Criou usuário' };
+      const falhas24 = r.log.filter(l => !l.ok && new Date(l.em) > new Date(Date.now() - 864e5)).length;
+      corpo.innerHTML = `<p>${falhas24 ? `<b style="color:#b91c1c">${falhas24} tentativa(s) com erro nas últimas 24 h.</b> ` : 'Nenhuma tentativa com erro nas últimas 24 h. '}Últimos 300 registros.</p>
+        <table class="lba-tab"><thead><tr><th>Quando</th><th>Usuário</th><th>Sistema</th><th>O quê</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody>${r.log.map(l =>
+        `<tr><td>${new Date(l.em).toLocaleString('pt-BR')}</td><td>${esc(l.usuario)}</td><td>${esc(l.sistema)}</td><td>${esc(nomes[l.evento] || l.evento)}</td><td>${l.ok ? '<span class="lba-tag ok">ok</span>' : '<span class="lba-tag no">erro</span>'}</td><td>${esc(l.detalhe)}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    function editar(u) {
+      const novo = !u; u = u || { usuario: '', nome: '', admin: false, ativo: true, abas: [], edita: [] };
+      corpo.innerHTML = `${novo ? '<label>Usuário (para entrar)</label><input type="text" id="lba-u" placeholder="ex.: joao">' : `<h3>${esc(u.usuario)}</h3>`}
+        <label>Nome</label><input type="text" id="lba-n" value="${esc(u.nome || '')}">
+        <div style="display:flex;gap:18px;margin-top:10px;font-size:13px"><label style="font-weight:600"><input type="checkbox" id="lba-adm" ${u.admin ? 'checked' : ''}> Administrador (vê e edita tudo nos 3 sistemas)</label>
+        ${novo ? '' : `<label style="font-weight:600"><input type="checkbox" id="lba-at" ${u.ativo ? 'checked' : ''}> Ativo</label>`}</div>
+        <div id="lba-mat">${Object.entries(ABAS).map(([sis, l]) => `<div class="lba-sec">${sis}</div><div class="lba-grid">${l.map(([k, rot]) =>
+          `<div><b style="font-weight:500">${esc(rot)}</b><br><label style="display:inline-flex"><input type="checkbox" data-ver="${k}" ${(u.abas || []).includes(k) ? 'checked' : ''}> vê</label> <label style="display:inline-flex"><input type="checkbox" data-edi="${k}" ${(u.edita || []).includes(k) ? 'checked' : ''}> edita</label></div>`).join('')}</div>`).join('')}</div>
+        <div class="lba-err" id="lba-err"></div>
+        <div class="lba-btns"><button class="lba-btn" id="lba-vol">Voltar</button><button class="lba-btn pri" id="lba-sal">${novo ? 'Criar e gerar senha temporária' : 'Salvar'}</button></div>`;
+      const mat = corpo.querySelector('#lba-mat'), adm = corpo.querySelector('#lba-adm');
+      const travar = () => mat.style.opacity = adm.checked ? .4 : 1; adm.onchange = travar; travar();
+      corpo.querySelectorAll('[data-edi]').forEach(c => c.onchange = () => { if (c.checked) corpo.querySelector(`[data-ver="${c.dataset.edi}"]`).checked = true; });
+      corpo.querySelector('#lba-vol').onclick = () => ov.querySelector('[data-v="u"]').click();
+      corpo.querySelector('#lba-sal').onclick = async () => {
+        const abas = [...corpo.querySelectorAll('[data-ver]:checked')].map(c => c.dataset.ver);
+        const edita = [...corpo.querySelectorAll('[data-edi]:checked')].map(c => c.dataset.edi);
+        const p = { usuario: novo ? corpo.querySelector('#lba-u').value.trim().toLowerCase() : u.usuario, nome: corpo.querySelector('#lba-n').value.trim(), admin: adm.checked, abas, edita };
+        if (!novo) p.ativo = corpo.querySelector('#lba-at').checked;
+        const x = await chamar('auth-admin', { acao: novo ? 'criar' : 'salvar', ...p }, true);
+        if (!x.ok) { corpo.querySelector('#lba-err').textContent = x.erro; return; }
+        if (novo) mostrarSenhaTemp(p.usuario, x.senha_temporaria);
+        ov.querySelector('[data-v="u"]').click();
+      };
+    }
+    usuarios();
+  }
+
+  return { iniciar, entrar, sair, trocarSenha: () => trocarSenha(false), acessos, sessao: () => SESS, esc };
+})();
+/* =================== FIM LOGIN ÚNICO LOGBOX =================== */
+
 // BOOT
 (async()=>{
-  await sbLoad();
-  initData();
-  setTimeout(()=>{try{cmvMedioAgendar();}catch(e){}},4000);
+  document.getElementById('btn-versao-prec').textContent='versão '+VERSAO_PREC+' · o que mudou';
+  await LBAuth.iniciar({cli:SB,url:SUPA_URL,anon:SUPA_KEY,sistema:'precificacao',onPronto:entrarComSessao,mostrarLogin:m=>mostrarLoginPrec(m)});
   // Detectar sessão salva (opcional: manter usuário logado)
   const savedUser=null; // sem auto-login por segurança
   if(savedUser){
