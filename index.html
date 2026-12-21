@@ -208,6 +208,25 @@ tbody td.td-res{background:var(--col-res-bg);font-weight:700;}
 .hub-msg{font-size:11px;margin-top:2px;}.hub-msg.bloq{color:#b91c1c;}.hub-msg.warn{color:#92400e;}.hub-msg.info{color:#475569;}
 .mod{background:#fff;border:1px solid var(--border);border-radius:var(--r2);padding:24px;width:580px;max-width:96vw;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15);}
 .mt{font-size:15px;font-weight:700;color:var(--text);margin-bottom:18px;}
+/* Pacote 15: janelas Arquivados / Excluir de vez / Versão com caixa branca */
+.mov .modal{background:#fff;border:1px solid var(--border);border-radius:var(--r2);padding:22px 24px;width:900px;max-width:96vw;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.18);}
+.mov .modal .mh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;}
+.mov .modal .mh .mt{margin-bottom:0;}
+.mov .modal .mx{background:var(--bg2);border:1px solid var(--border);border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;color:var(--text2);flex-shrink:0;}
+.mov .modal .mx:hover{background:var(--rbg);color:var(--red);}
+/* Pacote 15: aviso grande quando o banco recusa um salvamento */
+#aviso-nao-salvo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;display:flex;align-items:center;justify-content:center;}
+#aviso-nao-salvo .ans-box{background:#fff;border:3px solid #dc2626;border-radius:14px;padding:26px 28px;width:520px;max-width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+#aviso-nao-salvo .ans-tit{font-size:22px;font-weight:800;color:#b91c1c;margin-bottom:10px;}
+#aviso-nao-salvo .ans-txt{font-size:14px;color:var(--text);line-height:1.5;margin-bottom:8px;}
+#aviso-nao-salvo .ans-det{font-size:12px;color:var(--text3);background:var(--bg2);border-radius:8px;padding:8px 10px;max-height:120px;overflow:auto;margin:10px 0 16px;white-space:pre-wrap;}
+/* Pacote 15: barra de Produtos Cadastrados */
+.base-l1,.base-l2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.base-l2{margin-top:10px;}
+.base-grupo{display:flex;align-items:center;gap:6px;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);}
+.base-grupo-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:0 4px;}
+.base-grupo .btn-custo{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:7px 16px;min-width:130px;}
+.base-grupo .btn-custo small{font-size:10.5px;font-weight:500;color:var(--text3);}
 .mf{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;}
 .dv{border:none;border-top:1px solid var(--border);margin:14px 0;}
 .sl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
@@ -258,6 +277,7 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
     <div class="sb-nav" id="sbnav"></div>
     <div class="sb-bot" style="display:flex;flex-direction:column;gap:6px;">
       <div id="sb-presence" style="font-size:11px;color:var(--text3);padding:4px 0;min-height:16px;"></div>
+      <button class="btn-logout" id="btn-acessos-sb" style="display:none" onclick="if(souAdminGlobal())LBAuth.acessos()">👥 Acessos</button>
       <button class="btn-logout" onclick="LBAuth.trocarSenha()">Trocar minha senha</button>
       <button class="btn-logout" onclick="doLogout()">Sair</button>
       <button onclick="abrirMudancasPrec()" style="background:none;border:none;color:var(--text3);font-size:10px;cursor:pointer;text-decoration:underline;padding:2px 0;" id="btn-versao-prec">versão</button>
@@ -299,20 +319,26 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
       <!-- BASE DE DADOS -->
       <div class="screen" id="screen-base">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;" id="base-stats"></div>
-        <div class="ph" style="flex-wrap:wrap;gap:8px;">
-          <div class="pt">Produtos Cadastrados</div>
-          <input type="text" id="busca-base" placeholder="Buscar SKU ou nome..." style="width:200px;" oninput="buscaBase(this.value)">
-          <select id="base-filtro-marca" onchange="rBase()" style="padding:6px 10px;font-size:12px;min-width:130px;"><option value="">Todas as Marcas</option></select>
-          <select id="base-filtro-cat" onchange="rBase()" style="padding:6px 10px;font-size:12px;min-width:150px;"><option value="">Todas as Categorias</option></select>
-          <div class="ml-auto flex g8">
-            <select id="base-ordem" onchange="rBase()" style="padding:6px 10px;font-size:12px;"><option value="">Ordenar por...</option><option value="nome-az">Nome A→Z</option><option value="sku-az" selected>SKU A→Z</option><option value="sku-za">SKU Z→A</option></select>
-            <button class="btn" onclick="nfAbrir()" title="Lê o PDF ou XML da nota e atualiza custo ponderado, ST, IPI e ICMS">&#128196; Importar NF</button>
-            <button class="btn" onclick="cbAbrir()" title="Traz o Custo Base de Dados dos containers do Hub de Importação">&#11015; Custo do Hub</button>
-            <button class="btn" onclick="cuAplAbrir()" title="Aplicações de custo feitas por NF ou Hub (com opção de desfazer)">&#129534; Aplicações</button>
-            <button class="btn" onclick="baixarPlanilha()">&#8659; Baixar Modelo</button>
-            <button class="btn" onclick="document.getElementById('mod-import').classList.add('open')">&#8657; Importar em Lote</button>
-            <button class="btn" onclick="abrirArquivados()">🗄 Arquivados</button>
-            <button class="btn btn-p" onclick="openPM()">+ Novo Produto</button>
+        <div class="base-barra" style="margin-bottom:12px;">
+          <div class="base-l1">
+            <div class="pt" style="margin-right:4px;">Produtos Cadastrados</div>
+            <input type="text" id="busca-base" placeholder="Buscar SKU, nome ou NCM..." style="width:340px;" oninput="buscaBase(this.value)">
+            <select id="base-filtro-marca" onchange="rBase()" style="padding:6px 10px;font-size:12px;min-width:150px;"><option value="">Todas as Marcas</option></select>
+            <select id="base-filtro-cat" onchange="rBase()" style="padding:6px 10px;font-size:12px;min-width:160px;"><option value="">Todas as Categorias</option></select>
+            <select id="base-ordem" onchange="rBase()" style="padding:6px 10px;font-size:12px;min-width:170px;"><option value="sku-az" selected>SKU A→Z</option><option value="sku-za">SKU Z→A</option><option value="nome-az">Nome A→Z</option><option value="ncm">NCM (menor → maior)</option></select>
+            <div class="ml-auto base-grupo"><span class="base-grupo-lbl">Cadastro</span>
+              <button class="btn" onclick="baixarPlanilha()">&#8659; Baixar Modelo</button>
+              <button class="btn" onclick="document.getElementById('mod-import').classList.add('open')">&#8657; Importar em Lote</button>
+              <button class="btn btn-p" onclick="openPM()">+ Novo Produto</button>
+            </div>
+          </div>
+          <div class="base-l2">
+            <div class="ml-auto base-grupo"><span class="base-grupo-lbl">Custos</span>
+              <button class="btn btn-custo" onclick="nfAbrir()" title="Lê o PDF ou XML da nota e atualiza custo ponderado, ST, IPI e ICMS">&#128196; Importar NF<small>(nacionais)</small></button>
+              <button class="btn btn-custo" onclick="cbAbrir()" title="Traz o Custo Base de Dados dos containers do Hub de Importação">&#11015; Custo do Hub<small>(importados)</small></button>
+              <button class="btn btn-custo" onclick="cuAplAbrir()" title="Aplicações de custo feitas por NF ou Hub (com opção de desfazer)">&#129534; Aplicações<small>(CLB lançados)</small></button>
+            </div>
+            <button class="btn" id="btn-arquivados" onclick="abrirArquivados()">🗄 Arquivados <span id="arq-n"></span></button>
           </div>
         </div>
         <div class="card card0"><div class="tw-sticky"><table>
@@ -1111,7 +1137,7 @@ function _setLocal(k,v){_cache[k]=JSON.parse(JSON.stringify(v));try{localStorage
 function mostrarBloqueio(msg){let b=document.getElementById('sb-bloqueio');if(!b){b=document.createElement('div');b.id='sb-bloqueio';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#b91c1c;color:#fff;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3);';document.body.appendChild(b);}b.innerHTML='⛔ '+msg+' &nbsp;<button onclick="location.reload()" style="margin-left:10px;padding:4px 12px;border-radius:6px;border:none;font-weight:700;cursor:pointer;">Recarregar</button>';}
 const LS={
   get:k=>{if(_cache[k]!==undefined)return JSON.parse(JSON.stringify(_cache[k]));try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
-  set:(k,v)=>{_setLocal(k,v);if(SB_BLOQUEADO){toast('⛔ Sem conexão com o banco: esta alteração NÃO foi salva. Recarregue a página.','e');return;}sbPersist(k,v).then(()=>{if(k==='lb_cmv_data'||k==='lb_clbs')cmvMedioAgendar();}).catch(e=>{console.warn('Supabase sync error:',k,e);toast('⚠️ Falha ao salvar no servidor ('+k+'): '+(e?.message||e),'e');});}
+  set:(k,v)=>{_setLocal(k,v);if(SB_BLOQUEADO){avisoNaoSalvo('Sem conexão com o banco.');return;}sbPersist(k,v).then(()=>{if(k==='lb_cmv_data'||k==='lb_clbs')cmvMedioAgendar();}).catch(e=>{console.warn('Supabase sync error:',k,e);avisoNaoSalvo('Falha ao salvar no servidor ('+k+'): '+(e?.message||e));});}
 };
 async function sbPersistMktItem(sku,mk,d){const isTktOrMga=mk==='tkt'||mk==='mga';const ps=LS.get('lb_p')||[];const p=ps.find(x=>x.sku===sku);const mcVal=p?calcMC(p,mk,d):null;const{error}=await SB.from('marketplace_dados').upsert({marketplace:mk,sku,preco:d.preco||0,frete:isTktOrMga?null:((d.frete!=null&&d.frete!==0)?d.frete:null),tar:isTktOrMga?null:(d.tar||0),reb:d.reb||0,ads:d.ads||0,mc:mcVal,mc_atualizada_em:mcVal!=null?new Date().toISOString():null,atualizado_por:(typeof CU!=='undefined'&&CU)?CU.user:null,atualizado_em:new Date().toISOString()},{onConflict:'marketplace,sku'});if(error)throw error;}
 const _histEnviados=new Set(); // ids temporários já enviados (evita reinserir o mesmo registro de histórico)
@@ -1358,9 +1384,17 @@ function sM(sku,mk,field,val){const all=LS.get('lb_m')||{};const k=mk+'_'+sku;if
   // Garantir que tar e frete sempre refletem o padrão fiscal quando não definidos explicitamente
   // TikTok: tar e frete são calculados dinamicamente por faixa de preço — não salvar no Supabase
   // Magalu: frete calculado automaticamente, não salvar no Supabase
-  _cache['lb_m']=JSON.parse(JSON.stringify(all));try{localStorage.setItem('lb_m',JSON.stringify(all));}catch{}sbPersistMktItem(sku,mk,all[k]).catch(e=>{console.warn('Supabase sync error lb_m:',e);if(typeof toast==='function')toast('Erro ao salvar no servidor','e');});}
+  _cache['lb_m']=JSON.parse(JSON.stringify(all));try{localStorage.setItem('lb_m',JSON.stringify(all));}catch{}sbPersistMktItem(sku,mk,all[k]).catch(e=>{console.warn('Supabase sync error lb_m:',e);avisoNaoSalvo('Preço/dados do marketplace '+mk+' de '+sku+' não foram salvos: '+(e?.message||e));});}
 function cM(id){const el=document.getElementById(id);if(el)el.classList.remove('open');if(id==='mprod'&&el){el.style.zIndex='';window._cuAposSalvar=null;}}
 let _toastTimer=null;
+/* Pacote 15: quando o banco recusa um salvamento, aviso grande que só fecha clicando */
+function avisoNaoSalvo(detalhe){
+  let ov=document.getElementById('aviso-nao-salvo');
+  if(!ov){ov=document.createElement('div');ov.id='aviso-nao-salvo';ov.innerHTML='<div class="ans-box"><div class="ans-tit">⛔ NÃO FOI SALVO</div><div class="ans-txt">O banco recusou a última alteração. <b>Aperte F5 (recarregar a página) e refaça.</b></div><div class="ans-txt">Se continuar acontecendo, entre de novo (Sair e Entrar) ou fale com o administrador.</div><div class="ans-det"></div><div style="display:flex;justify-content:flex-end;gap:10px;"><button class="btn" data-fechar>Fechar</button><button class="btn btn-p" data-f5>Recarregar agora (F5)</button></div></div>';document.body.appendChild(ov);
+    ov.querySelector('[data-fechar]').onclick=()=>ov.remove();ov.querySelector('[data-f5]').onclick=()=>location.reload();}
+  const det=ov.querySelector('.ans-det');const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  det.textContent=(det.textContent?det.textContent+'\n':'')+hora+' — '+String(detalhe||'erro desconhecido').slice(0,300);
+}
 function toast(msg,type='ok'){const t=document.getElementById('toast');if(!t)return;const cor=type==='e'?'var(--red)':type==='w'?'#d97706':'var(--green)';t.textContent=msg;t.style.borderColor=cor;t.style.color=cor;t.style.display='block';clearTimeout(_toastTimer);_toastTimer=setTimeout(()=>t.style.display='none',type==='w'?7000:3000);}
 
 // CÁLCULOS
@@ -1489,6 +1523,7 @@ const TBM={dash:{t:'Dashboard',b:'',bs:''},base:{t:'Base de Dados',b:'Fonte úni
 function nav(id){
   if(!CU)return;
   if(id==='admin'){if(souAdminGlobal())LBAuth.acessos();else toast('Só administradores','e');return;}
+  try{if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);}catch(e){}
   const isAdmin=CU.perfil==='admin';
   const perms=Array.isArray(CU.perfil)?CU.perfil:[];
   if(!isAdmin){
@@ -1613,7 +1648,7 @@ function rBase(){
   const scBase=document.getElementById('base-filtro-cat');
   if(scBase){const curC=scBase.value;scBase.innerHTML='<option value="">Todas as Categorias</option>'+cats.map(c=>`<option value="${c}" ${curC===c?'selected':''}>${c}</option>`).join('');scBase.value=curC;}
   let filtrados=ps;
-  if(busca)filtrados=filtrados.filter(p=>(p.sku||'').toLowerCase().includes(busca)||(p.nome||'').toLowerCase().includes(busca));
+  if(busca){const bDig=busca.replace(/\D/g,'');filtrados=filtrados.filter(p=>(p.sku||'').toLowerCase().includes(busca)||(p.nome||'').toLowerCase().includes(busca)||(p.ncm||'').toLowerCase().includes(busca)||(bDig.length>=4&&String(p.ncm||'').replace(/\D/g,'').includes(bDig)));}
   if(filtMarca)filtrados=filtrados.filter(p=>p.marca===filtMarca);
   if(filtCat)filtrados=filtrados.filter(p=>p.categoria===filtCat);
   // Ordenar todos os produtos filtrados primeiro
@@ -1621,7 +1656,9 @@ function rBase(){
   const sortNome=(a,b)=>(a.nome||a.sku).localeCompare(b.nome||b.sku,'pt-BR',{numeric:true});
   const sortZa=(a,b)=>(b.sku||'').localeCompare(a.sku||'','pt-BR',{numeric:true,sensitivity:'base'});
   let todosFiltrados=filtrados.slice();
-  if(ordem==='nome-az')todosFiltrados.sort(sortNome);
+  const sortNcm=(a,b)=>{const na=String(a.ncm||'').replace(/\D/g,''),nb=String(b.ncm||'').replace(/\D/g,'');if(!na&&!nb)return sortNat(a,b);if(!na)return 1;if(!nb)return -1;return na.localeCompare(nb)||sortNat(a,b);};
+  if(ordem==='ncm')todosFiltrados.sort(sortNcm);
+  else if(ordem==='nome-az')todosFiltrados.sort(sortNome);
   else if(ordem==='sku-za')todosFiltrados.sort(sortZa);
   else todosFiltrados.sort(sortNat); // padrão: sku-az
   // Separar por tipo e variação — mantendo a ordenação
@@ -1841,6 +1878,7 @@ function saveProd(){const _cuCb=window._cuAposSalvar;
   else toast('Produto salvo!');
   const pSaved=ps.find(x=>x.sku===nd.sku);if(pSaved&&(pSaved.tipo==='Nacional'||pSaved.tipo==='Terceiro Importado'))sbSalvarCmvNacionais([pSaved]).catch(e=>console.warn('CMV Nac:',e));
   recalcMcSku(nd.sku);
+  ['meli','shp','tkt','amz','mga'].forEach(mk=>{try{if(document.getElementById('mr-'+mk+'-'+nd.sku))lU(nd.sku,mk);}catch(e){}}); // Pacote 15: recalcula a linha na hora
   if(_cuCb){window._cuAposSalvar=null;try{_cuCb(nd.sku);}catch(e){console.warn('cuAposSalvar',e);}}
 }
 
@@ -1857,7 +1895,7 @@ function delProd(){
   SB.from('produtos').update({ativo:false,atualizado_em:new Date().toISOString(),atualizado_por:CU?CU.user:null}).eq('sku',skuDel).then(({error})=>{
     if(error){toast('⚠️ Não consegui descontinuar '+skuDel+': '+error.message,'e');return;}
     const atual=(LS.get('lb_p')||[]).filter(x=>x.sku!==skuDel);
-    _setLocal('lb_p',atual);delete _pBase[skuDel];
+    _setLocal('lb_p',atual);delete _pBase[skuDel];contarArquivados();
     cM('mprod');rBase();toast('Produto '+skuDel+' descontinuado. Os dados continuam guardados.');
   });
 }
@@ -4135,8 +4173,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p13';
-const MUDANCAS_PREC=[['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p15';
+const MUDANCAS_PREC=[['21/12/2026 (6)',['Base de Dados: busca também por NCM; nova ordenação "NCM (menor → maior)" (sem NCM vai para o fim); botões em grupos (Cadastro em cima, Custos embaixo) e Arquivados com contador.','Janelas de Arquivados, Excluir de vez e Versão abrem com caixa branca, como as outras.','Se o banco recusar um salvamento, aparece um aviso vermelho grande (NÃO FOI SALVO — aperte F5 e refaça) que só fecha clicando.','Ao salvar o peso de um produto, a linha do marketplace aberta recalcula na hora (sai o ⚠ sem peso).','Botão Acessos (administradores) junto de Trocar minha senha e Sair.','Menu: rodinha do mouse ou Ctrl+clique abre a página em outra aba; o F5 mantém a página aberta.']],['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4147,6 +4185,12 @@ const MUDANCAS_PREC=[['21/12/2026 (5)',['Segurança: os dados só respondem a qu
 ]]];
 function escH(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normTxt(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]/g,'').toUpperCase();}
+/* Pacote 15: rodinha do mouse / Ctrl+clique num item do menu abre a página em outra aba */
+function navNovaAbaPrec(ev){const it=ev.target.closest&&ev.target.closest('#sbnav .ni[id^="ni-"]');if(!it)return;const id=it.id.slice(3);if(id==='admin')return;
+  const nova=ev.type==='auxclick'?ev.button===1:(ev.ctrlKey||ev.metaKey||ev.shiftKey);if(!nova)return;
+  ev.preventDefault();ev.stopPropagation();window.open(location.pathname+location.search+'#'+encodeURIComponent(id),'_blank');}
+document.addEventListener('click',navNovaAbaPrec,true);document.addEventListener('auxclick',navNovaAbaPrec,true);
+document.addEventListener('mousedown',ev=>{if(ev.button===1&&ev.target.closest&&ev.target.closest('#sbnav .ni'))ev.preventDefault();},true);
 function souAdminGlobal(){const s=LBAuth.sessao();return !!(s&&s.admin);}
 function abrirMudancasPrec(){const ov=document.createElement('div');ov.className='mov open';ov.innerHTML=`<div class="modal" style="max-width:640px;"><div class="mh"><div class="mt">O que mudou no Hub de Precificação</div><button class="mx" onclick="this.closest('.mov').remove()">✕</button></div><div style="max-height:65vh;overflow:auto;padding:4px 2px;">${MUDANCAS_PREC.map(([d,l])=>`<div style="font-weight:700;margin:8px 0 4px;">${escH(d)}</div><ul style="margin:0 0 8px 18px;font-size:13px;line-height:1.5;">${l.map(x=>`<li>${escH(x)}</li>`).join('')}</ul>`).join('')}</div></div>`;ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});document.body.appendChild(ov);}
 
@@ -4166,6 +4210,7 @@ async function arquivarProd(){
   _setLocal('lb_p',(LS.get('lb_p')||[]).filter(x=>x.sku!==sku));delete _pBase[sku];
   cM('mprod');rBase();toast('Produto '+sku+' arquivado. Dá para restaurar em Arquivados.');
 }
+async function contarArquivados(){try{const{count}=await SB.from('produtos').select('sku',{count:'exact',head:true}).eq('ativo',false);const el=document.getElementById('arq-n');if(el)el.textContent=count?'('+count+')':'';}catch(e){}}
 async function abrirArquivados(){
   const{data,error}=await SB.from('produtos').select('sku,nome,tipo,marca,arquivado_em,arquivado_por,atualizado_em').eq('ativo',false).order('sku');
   if(error){toast('Erro ao carregar arquivados: '+error.message,'e');return;}
@@ -4187,7 +4232,7 @@ async function restaurarProd(sku){
   if(!confirm('Restaurar o produto '+sku+'? Ele volta para as listas do Hub de Precificação e do STOKBOX.'))return false;
   const{error}=await SB.from('produtos').update({ativo:true,arquivado_em:null,arquivado_por:null,atualizado_em:new Date().toISOString(),atualizado_por:CU?CU.user:null}).eq('sku',sku);
   if(error){toast('Erro ao restaurar: '+error.message,'e');return false;}
-  await sbLoad();const ov=document.getElementById('mov-arq');if(ov)ov.remove();rBase();toast('✅ '+sku+' restaurado.');return true;
+  await sbLoad();const ov=document.getElementById('mov-arq');if(ov)ov.remove();rBase();contarArquivados();toast('✅ '+sku+' restaurado.');return true;
 }
 function baixarArquivo(nome,conteudo,tipo){const b=new Blob([conteudo],{type:tipo||'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 async function excluirDeVezProd(sku){
@@ -4282,7 +4327,10 @@ async function entrarComSessao(s){
   document.getElementById('login-screen').style.display='none';
   await sbLoad();initData();
   setTimeout(()=>{try{cmvMedioAgendar();}catch(e){}},4000);
-  document.getElementById('app').style.display='flex';buildSB();nav('dash');
+  document.getElementById('app').style.display='flex';buildSB();
+  {const pedida=decodeURIComponent((location.hash||'').replace('#',''));nav(pedida&&pedida!=='admin'&&document.getElementById('ni-'+pedida)?pedida:'dash');}
+  {const a=document.getElementById('btn-acessos-sb');if(a)a.style.display=souAdminGlobal()?'':'none';}
+  contarArquivados();
 }
 function mostrarLoginPrec(msg){document.getElementById('app').style.display='none';document.getElementById('login-screen').style.display='flex';const e=document.getElementById('lerr');e.textContent=msg||'Usuário ou senha incorretos.';e.style.display=msg?'block':'none';}
 
