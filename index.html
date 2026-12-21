@@ -4135,8 +4135,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p11';
-const MUDANCAS_PREC=[['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p12';
+const MUDANCAS_PREC=[['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4362,6 +4362,25 @@ const LBAuth = (() => {
     return j || { ok: false, erro: 'Falha de conexão (' + r.status + ').' };
   }
 
+  // ---- Computador lembrado (30 dias depois de digitar o código) ----
+  // A marca do computador fica só neste navegador (uma por usuário); o servidor guarda apenas uma impressão dela.
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+               set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { } },
+               del: k => { try { localStorage.removeItem(k); } catch (_) { } } };
+  const chaveDisp = u => 'lb_disp_' + String(u || '').trim().toLowerCase();
+  let codigoAgora = false;
+  function sidDo(tk) {
+    try { const b = tk.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(b + '='.repeat((4 - b.length % 4) % 4))).session_id || null; } catch (_) { return null; }
+  }
+  // sessão aberta por senha num computador lembrado (o servidor confere de novo em cada pedido)
+  const sessaoLembrada = ses => !!(ses && ses.access_token && sidDo(ses.access_token) && LS.get('lb_conf_sid') === sidDo(ses.access_token));
+  async function lembrarComputador() {
+    try {
+      const { data } = await C.cli.rpc('dispositivo_criar', { p_navegador: navigator.userAgent });
+      if (data && data.ok && data.token && SESS) LS.set(chaveDisp(SESS.usuario), data.token);
+    } catch (_) { }
+  }
+
   // Enquanto uma tela de código/cadastro está aberta, confere se o código já foi digitado em outro hub
   // (mesmo navegador). Se foi, fecha a tela sozinha e entra.
   function vigiarOutroHub(aoCompletar) {
@@ -4378,6 +4397,8 @@ const LBAuth = (() => {
     const mfa = C.cli.auth.mfa;
     const { data: aal } = await mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.currentLevel === 'aal2') return true;
+    const { data: sd } = await C.cli.auth.getSession();
+    if (sessaoLembrada(sd && sd.session)) return true;
     const { data: fs, error } = await mfa.listFactors();
     if (error) { alert('Não consegui conferir o código do celular: ' + error.message); return false; }
     const ver = (fs && fs.totp || []).filter(f => f.status === 'verified');
@@ -4413,7 +4434,7 @@ const LBAuth = (() => {
         const { error: e2 } = await C.cli.auth.mfa.challengeAndVerify({ factorId: data.id, code });
         q('lba-ok').disabled = false;
         if (e2) { if (await loginCompleto().catch(() => null)) { fim(true); return; } q('lba-err').textContent = 'Código errado ou vencido. Confira o número que está aparecendo agora no aplicativo.'; return; }
-        fim(true);
+        codigoAgora = true; fim(true);
       };
       ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
     });
@@ -4422,7 +4443,7 @@ const LBAuth = (() => {
   function mfaCodigo(factorId) {
     return new Promise(res => {
       const ov = modal(`<h3>Código do celular</h3>
-        <p>Abra o aplicativo autenticador (Google ou Microsoft Authenticator) e digite o código de 6 dígitos da LOGBOX. Este computador fica liberado por 30 dias.</p>
+        <p>Abra o aplicativo autenticador (Google ou Microsoft Authenticator) e digite o código de 6 dígitos da LOGBOX. Depois disso, este computador fica lembrado por 30 dias: mesmo saindo, pede só a senha.</p>
         <label>Código de 6 dígitos</label><input type="text" id="lba-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
         <div class="lba-err" id="lba-err"></div>
         <p style="font-size:12px;margin-top:8px">Perdeu ou trocou de celular? Peça a um administrador para "Resetar código do celular" na tela Acessos.</p>
@@ -4446,7 +4467,7 @@ const LBAuth = (() => {
           if (erros >= 5) q('lba-ok').disabled = true;
           return;
         }
-        fim(true);
+        codigoAgora = true; fim(true);
       };
       ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
     });
@@ -4464,6 +4485,11 @@ const LBAuth = (() => {
     const { data, error } = await C.cli.rpc('imp_sessao_auth');
     if (error || !data || !data.ok) return { ok: false, erro: (data && data.erro) || 'Não foi possível abrir sua sessão.' };
     SESS = data;
+    try {
+      const { data: a2 } = await C.cli.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (a2 && a2.currentLevel === 'aal2' && (codigoAgora || !LS.get(chaveDisp(SESS.usuario)))) await lembrarComputador();
+    } catch (_) { }
+    codigoAgora = false;
     if (SESS.trocar_senha) {
       const ok = await trocarSenha(true);
       if (!ok) { await desistir(true); return { ok: false, erro: 'É preciso criar uma senha nova para continuar.' }; }
@@ -4481,6 +4507,7 @@ const LBAuth = (() => {
   async function loginCompleto() {
     const { data } = await C.cli.auth.getSession();
     if (!data?.session) return null;
+    if (sessaoLembrada(data.session)) return data.session;
     const { data: aal } = await C.cli.auth.mfa.getAuthenticatorAssuranceLevel();
     return (aal && aal.currentLevel === 'aal2') ? data.session : null;
   }
@@ -4527,8 +4554,9 @@ const LBAuth = (() => {
         if (r0.ok) { aguardandoLogin = false; return r0; }
       }
     } catch (_) { }
-    const r = await chamar('auth-entrar', { usuario, senha }, false);
+    const r = await chamar('auth-entrar', { usuario, senha, dispositivo: LS.get(chaveDisp(usuario)) || '' }, false);
     if (!r.ok) return r;
+    if (r.confiavel) LS.set('lb_conf_sid', sidDo(r.session.access_token) || ''); else LS.del('lb_conf_sid');
     const { error } = await C.cli.auth.setSession(r.session);
     if (error) return { ok: false, erro: 'Não consegui abrir a sessão: ' + error.message };
     const r2 = await abrirSessao();
@@ -4539,6 +4567,7 @@ const LBAuth = (() => {
   async function sair(semRecarregar) {
     try { if (SESS?.token) await C.cli.rpc('imp_logout', { p_token: SESS.token }); } catch (_) { }
     try { await C.cli.auth.signOut(); } catch (_) { }
+    LS.del('lb_conf_sid');   // a marca do computador (30 dias) continua: no próximo login pede só a senha
     SESS = null;
     if (!semRecarregar) location.reload();
   }
