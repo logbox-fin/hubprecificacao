@@ -4135,8 +4135,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.18-p7';
-const MUDANCAS_PREC=[['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p9';
+const MUDANCAS_PREC=[['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4299,7 +4299,9 @@ async function conferirSkuNovo(sku){
 }
 /* ==================== FIM PACOTE 7 ==================== */
 
-/* ===================== LOGIN ÚNICO LOGBOX (Pacote 7 — 18/12/2026) =====================
+/* ===================== LOGIN ÚNICO LOGBOX (Pacote 7 — 18/12/2026; Pacote 9 — 21/12/2026) =====================
+   Pacote 9: senha forte (12+, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (MFA,
+   aplicativo autenticador) em todo login novo — o login vale 30 dias por computador.
    Mesmo bloco nos 3 hubs. Login de verdade (Supabase Auth), conferido no servidor (função auth-entrar):
    1º acesso com a senha antiga → cria o login novo e pede senha nova; 5 erros → bloqueia 15 min.
    Tela "Acessos" (só admin): usuários, resetar senha, desbloquear, acessos por sistema e registro de acessos. */
@@ -4360,7 +4362,81 @@ const LBAuth = (() => {
     return j || { ok: false, erro: 'Falha de conexão (' + r.status + ').' };
   }
 
+  async function garantirMfa() {
+    const mfa = C.cli.auth.mfa;
+    const { data: aal } = await mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.currentLevel === 'aal2') return true;
+    const { data: fs, error } = await mfa.listFactors();
+    if (error) { alert('Não consegui conferir o código do celular: ' + error.message); return false; }
+    const ver = (fs && fs.totp || []).filter(f => f.status === 'verified');
+    if (ver.length) return await mfaCodigo(ver[0].id);
+    for (const f of (fs && fs.all || []).filter(f => f.status !== 'verified')) { try { await mfa.unenroll({ factorId: f.id }); } catch (_) { } }
+    return await mfaCadastrar();
+  }
+
+  function mfaCadastrar() {
+    return new Promise(async res => {
+      const { data, error } = await C.cli.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Celular ' + new Date().toISOString().slice(0, 10) });
+      if (error || !data) { alert('Não consegui iniciar o cadastro do celular: ' + (error ? error.message : '')); res(false); return; }
+      const ov = modal(`<h3>Cadastre o código do celular</h3>
+        <p>Para proteger os dados (exigência de segurança, inclusive da Amazon), o login passa a pedir também um código do seu celular.</p>
+        <ol style="font-size:13px;color:#334155;margin:0 0 10px 18px;padding:0;line-height:1.5">
+          <li>Instale no celular o <b>Google Authenticator</b> ou o <b>Microsoft Authenticator</b> (grátis na loja de aplicativos).</li>
+          <li>No aplicativo, toque em <b>+</b> e escolha <b>ler código QR</b>. Aponte para o código abaixo.</li>
+          <li>Digite aqui o número de 6 dígitos que aparecer no aplicativo.</li></ol>
+        <div style="text-align:center;margin:8px 0"><img alt="Código QR" style="width:190px;height:190px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px" src="${esc(data.totp.qr_code)}"></div>
+        <p style="font-size:12px">Sem câmera? No aplicativo, escolha "inserir chave" e digite: <b style="font-family:monospace;user-select:all;word-break:break-all">${esc(data.totp.secret)}</b></p>
+        <label>Código de 6 dígitos</label><input type="text" id="lba-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        <div class="lba-err" id="lba-err"></div>
+        <div class="lba-btns"><button class="lba-btn" id="lba-x">Sair</button><button class="lba-btn pri" id="lba-ok">Confirmar</button></div>`);
+      const q = id => ov.querySelector('#' + id);
+      setTimeout(() => q('lba-cod').focus(), 50);
+      q('lba-x').onclick = () => { ov.remove(); res(false); };
+      q('lba-ok').onclick = async () => {
+        const code = q('lba-cod').value.replace(/\D/g, '');
+        if (code.length !== 6) { q('lba-err').textContent = 'Digite os 6 números do aplicativo.'; return; }
+        q('lba-ok').disabled = true;
+        const { error: e2 } = await C.cli.auth.mfa.challengeAndVerify({ factorId: data.id, code });
+        q('lba-ok').disabled = false;
+        if (e2) { q('lba-err').textContent = 'Código errado ou vencido. Confira o número que está aparecendo agora no aplicativo.'; return; }
+        ov.remove(); res(true);
+      };
+      ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
+    });
+  }
+
+  function mfaCodigo(factorId) {
+    return new Promise(res => {
+      const ov = modal(`<h3>Código do celular</h3>
+        <p>Abra o aplicativo autenticador (Google ou Microsoft Authenticator) e digite o código de 6 dígitos da LOGBOX. Este computador fica liberado por 30 dias.</p>
+        <label>Código de 6 dígitos</label><input type="text" id="lba-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        <div class="lba-err" id="lba-err"></div>
+        <p style="font-size:12px;margin-top:8px">Perdeu ou trocou de celular? Peça a um administrador para "Resetar código do celular" na tela Acessos.</p>
+        <div class="lba-btns"><button class="lba-btn" id="lba-x">Sair</button><button class="lba-btn pri" id="lba-ok">Entrar</button></div>`);
+      const q = id => ov.querySelector('#' + id);
+      setTimeout(() => q('lba-cod').focus(), 50);
+      let erros = 0;
+      q('lba-x').onclick = () => { ov.remove(); res(false); };
+      q('lba-ok').onclick = async () => {
+        const code = q('lba-cod').value.replace(/\D/g, '');
+        if (code.length !== 6) { q('lba-err').textContent = 'Digite os 6 números do aplicativo.'; return; }
+        q('lba-ok').disabled = true;
+        const { error } = await C.cli.auth.mfa.challengeAndVerify({ factorId, code });
+        q('lba-ok').disabled = false;
+        if (error) {
+          erros++; q('lba-cod').value = '';
+          q('lba-err').textContent = erros >= 5 ? 'Muitos códigos errados. Saia e entre de novo.' : 'Código errado ou vencido. Use o número que está aparecendo agora.';
+          if (erros >= 5) q('lba-ok').disabled = true;
+          return;
+        }
+        ov.remove(); res(true);
+      };
+      ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
+    });
+  }
+
   async function abrirSessao() {
+    if (!(await garantirMfa())) { await sair(true); return { ok: false, erro: 'É preciso digitar o código do celular para entrar.' }; }
     const { data, error } = await C.cli.rpc('imp_sessao_auth');
     if (error || !data || !data.ok) return { ok: false, erro: (data && data.erro) || 'Não foi possível abrir sua sessão.' };
     SESS = data;
@@ -4396,25 +4472,34 @@ const LBAuth = (() => {
     if (!semRecarregar) location.reload();
   }
 
+  const REGRA_SENHA = '12 caracteres ou mais, com letra maiúscula, letra minúscula, número e símbolo (ex.: ! @ # $ %)';
+  const senhaForte = x => x.length >= 12 && /[a-z]/.test(x) && /[A-Z]/.test(x) && /\d/.test(x) && /[^A-Za-z0-9]/.test(x);
   function trocarSenha(forcado) {
     return new Promise(res => {
+      const venceu = forcado && SESS && SESS.senha_vence_em && new Date(SESS.senha_vence_em) < new Date();
       const ov = modal(`<h3>${forcado ? 'Crie sua senha nova' : 'Trocar minha senha'}</h3>
-        <p>${forcado ? 'Primeiro acesso no login novo (ou senha temporária): crie uma senha só sua. ' : ''}Use pelo menos 8 caracteres, com letras e números. Não compartilhe com ninguém.</p>
+        <p>${forcado ? (venceu ? 'Sua senha venceu (a troca é obrigatória a cada 365 dias). ' : 'Sua senha precisa seguir a regra nova de segurança. ') : ''}A senha precisa ter ${REGRA_SENHA}. Não use a mesma de outros sites e não compartilhe.</p>
+        <div id="lba-atual-wrap" style="${forcado ? 'display:none' : ''}"><label>Senha atual</label><input type="password" id="lba-s0" autocomplete="current-password"></div>
         <label>Senha nova</label><input type="password" id="lba-s1" autocomplete="new-password">
         <label>Repita a senha nova</label><input type="password" id="lba-s2" autocomplete="new-password">
         <div class="lba-err" id="lba-err"></div>
-        <div class="lba-btns">${forcado ? '<button class="lba-btn" id="lba-x">Sair</button>' : '<button class="lba-btn" id="lba-x">Cancelar</button>'}<button class="lba-btn pri" id="lba-ok">Salvar senha</button></div>`);
+        <div class="lba-btns"><button class="lba-btn" id="lba-x">${forcado ? 'Sair' : 'Cancelar'}</button><button class="lba-btn pri" id="lba-ok">Salvar senha</button></div>`);
       const q = id => ov.querySelector('#' + id);
-      setTimeout(() => q('lba-s1').focus(), 50);
+      setTimeout(() => q(forcado ? 'lba-s1' : 'lba-s0').focus(), 50);
       q('lba-x').onclick = () => { ov.remove(); res(false); };
       q('lba-ok').onclick = async () => {
-        const s1 = q('lba-s1').value, s2 = q('lba-s2').value;
-        if (s1.length < 8 || !/[A-Za-z]/.test(s1) || !/\d/.test(s1)) { q('lba-err').textContent = 'A senha precisa ter 8 caracteres ou mais, com letras e números.'; return; }
-        if (s1 !== s2) { q('lba-err').textContent = 'As duas senhas não são iguais.'; return; }
+        const s0 = q('lba-s0').value, s1 = q('lba-s1').value, s2 = q('lba-s2').value;
+        const pedeAtual = q('lba-atual-wrap').style.display !== 'none';
+        if (pedeAtual && !s0) { q('lba-err').textContent = 'Digite a senha atual.'; return; }
+        if (!senhaForte(s1)) { q('lba-err').textContent = 'A senha nova precisa ter ' + REGRA_SENHA + '.'; return; }
+        if (s1 !== s2) { q('lba-err').textContent = 'As duas senhas novas não são iguais.'; return; }
         q('lba-ok').disabled = true; q('lba-err').textContent = '';
-        const { error } = await C.cli.auth.updateUser({ password: s1 });
-        if (error) { q('lba-ok').disabled = false; q('lba-err').textContent = /same|different/i.test(error.message) ? 'A senha nova precisa ser diferente da atual.' : 'Não consegui salvar: ' + error.message; return; }
-        await C.cli.rpc('acesso_senha_trocada');
+        const r = await chamar('auth-trocar-senha', { atual: pedeAtual ? s0 : '', nova: s1 }, true);
+        q('lba-ok').disabled = false;
+        if (!r.ok) {
+          if (/senha atual/i.test(r.erro || '') && !pedeAtual) q('lba-atual-wrap').style.display = '';
+          q('lba-err').textContent = r.erro || 'Não consegui salvar.'; return;
+        }
         ov.remove(); res(true);
         if (!forcado) alert('Senha trocada.');
       };
@@ -4424,7 +4509,7 @@ const LBAuth = (() => {
 
   function mostrarSenhaTemp(usuario, senha) {
     const ov = modal(`<h3>Senha temporária de ${esc(usuario)}</h3>
-      <p>Passe esta senha para a pessoa por um canal seguro (pessoalmente ou ligação). Ela vai precisar criar uma senha nova no primeiro login. Esta senha não aparece de novo.</p>
+      <p>Passe esta senha para a pessoa por um canal seguro (pessoalmente ou ligação). No primeiro login ela digita o código do celular e cria uma senha nova. Esta senha não aparece de novo.</p>
       <div style="font:600 20px monospace;padding:12px;background:#f1f5f9;border-radius:8px;text-align:center;user-select:all">${esc(senha)}</div>
       <div class="lba-btns"><button class="lba-btn pri" id="lba-ok">Fechar</button></div>`);
     ov.querySelector('#lba-ok').onclick = () => ov.remove();
@@ -4447,15 +4532,17 @@ const LBAuth = (() => {
       const r = await chamar('auth-admin', { acao: 'listar' }, true);
       if (!r.ok) { corpo.textContent = r.erro; return; }
       const fmt = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-      corpo.innerHTML = `<table class="lba-tab"><thead><tr><th>Usuário</th><th>Situação</th><th>Acesso</th><th>Último acesso</th><th></th></tr></thead><tbody>${r.usuarios.map(u => {
+      corpo.innerHTML = `<table class="lba-tab"><thead><tr><th>Usuário</th><th>Situação</th><th>Celular (código)</th><th>Acesso</th><th>Último acesso</th><th></th></tr></thead><tbody>${r.usuarios.map(u => {
         const bloq = u.bloqueado_ate && new Date(u.bloqueado_ate) > new Date();
         const sit = [!u.ativo ? '<span class="lba-tag no">Inativo</span>' : '<span class="lba-tag ok">Ativo</span>',
           u.migrado ? '' : '<span class="lba-tag am">Ainda não entrou no login novo</span>',
           bloq ? `<span class="lba-tag no">Bloqueado até ${fmt(u.bloqueado_ate)}</span>` : '',
           u.trocar_senha && u.migrado ? '<span class="lba-tag am">Vai criar senha nova</span>' : ''].join(' ');
         const ac = u.admin ? '<span class="lba-tag ok">Administrador (tudo)</span>' : `${(u.abas || []).length} aba(s), edita ${(u.edita || []).length}`;
-        return `<tr><td><b>${esc(u.usuario)}</b><br><span style="color:#64748b">${esc(u.nome || '')}</span></td><td>${sit}</td><td>${ac}</td><td>${fmt(u.ultimo_acesso)}</td>
-          <td style="white-space:nowrap"><button class="lba-btn" data-ed="${esc(u.usuario)}">Acessos</button> <button class="lba-btn" data-rs="${esc(u.usuario)}">Resetar senha</button>${bloq ? ` <button class="lba-btn" data-db="${esc(u.usuario)}">Desbloquear</button>` : ''}</td></tr>`;
+        const venc = u.senha_trocada_em ? new Date(new Date(u.senha_trocada_em).getTime() + 365 * 864e5) : null;
+        const cel = u.mfa ? '<span class="lba-tag ok">Cadastrado</span>' : '<span class="lba-tag am">Ainda não</span>';
+        return `<tr><td><b>${esc(u.usuario)}</b><br><span style="color:#64748b">${esc(u.nome || '')}</span>${venc ? `<br><span style="color:#64748b;font-size:11px">senha vence ${venc.toLocaleDateString('pt-BR')}</span>` : ''}</td><td>${sit}</td><td>${cel}</td><td>${ac}</td><td>${fmt(u.ultimo_acesso)}</td>
+          <td style="white-space:nowrap"><button class="lba-btn" data-ed="${esc(u.usuario)}">Acessos</button> <button class="lba-btn" data-rs="${esc(u.usuario)}">Resetar senha</button>${u.mfa ? ` <button class="lba-btn" data-rm="${esc(u.usuario)}">Resetar código do celular</button>` : ''}${bloq ? ` <button class="lba-btn" data-db="${esc(u.usuario)}">Desbloquear</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>`;
       corpo.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editar(r.usuarios.find(x => x.usuario === b.dataset.ed)));
       corpo.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => {
@@ -4463,6 +4550,12 @@ const LBAuth = (() => {
         const x = await chamar('auth-admin', { acao: 'resetar_senha', usuario: b.dataset.rs }, true);
         if (!x.ok) { alert(x.erro); return; }
         mostrarSenhaTemp(b.dataset.rs, x.senha_temporaria); usuarios();
+      });
+      corpo.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+        if (!confirm(`Apagar o celular cadastrado de ${b.dataset.rm}? No próximo login ele vai cadastrar o celular de novo (use quando a pessoa perdeu ou trocou de celular).`)) return;
+        const x = await chamar('auth-admin', { acao: 'resetar_mfa', usuario: b.dataset.rm }, true);
+        if (!x.ok) { alert(x.erro); return; }
+        alert('Pronto. No próximo login, ' + b.dataset.rm + ' cadastra o celular de novo.'); usuarios();
       });
       corpo.querySelectorAll('[data-db]').forEach(b => b.onclick = async () => {
         const x = await chamar('auth-admin', { acao: 'desbloquear', usuario: b.dataset.db }, true);
@@ -4474,7 +4567,7 @@ const LBAuth = (() => {
       corpo.textContent = 'Carregando…';
       const r = await chamar('auth-admin', { acao: 'log' }, true);
       if (!r.ok) { corpo.textContent = r.erro; return; }
-      const nomes = { login: 'Login', migracao: '1º acesso (login novo)', admin_resetar_senha: 'Resetou senha', admin_desbloquear: 'Desbloqueou', admin_salvar: 'Mudou acessos', admin_criar: 'Criou usuário' };
+      const nomes = { login: 'Login', migracao: '1º acesso (login novo)', trocar_senha: 'Trocou a senha', admin_resetar_mfa: 'Resetou código do celular', admin_resetar_senha: 'Resetou senha', admin_desbloquear: 'Desbloqueou', admin_salvar: 'Mudou acessos', admin_criar: 'Criou usuário' };
       const falhas24 = r.log.filter(l => !l.ok && new Date(l.em) > new Date(Date.now() - 864e5)).length;
       corpo.innerHTML = `<p>${falhas24 ? `<b style="color:#b91c1c">${falhas24} tentativa(s) com erro nas últimas 24 h.</b> ` : 'Nenhuma tentativa com erro nas últimas 24 h. '}Últimos 300 registros.</p>
         <table class="lba-tab"><thead><tr><th>Quando</th><th>Usuário</th><th>Sistema</th><th>O quê</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody>${r.log.map(l =>
