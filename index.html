@@ -4135,8 +4135,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p10';
-const MUDANCAS_PREC=[['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p11';
+const MUDANCAS_PREC=[['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4362,6 +4362,18 @@ const LBAuth = (() => {
     return j || { ok: false, erro: 'Falha de conexão (' + r.status + ').' };
   }
 
+  // Enquanto uma tela de código/cadastro está aberta, confere se o código já foi digitado em outro hub
+  // (mesmo navegador). Se foi, fecha a tela sozinha e entra.
+  function vigiarOutroHub(aoCompletar) {
+    let vivo = true;
+    const chk = async () => { if (!vivo) return; try { if (await loginCompleto()) { parar(); aoCompletar(); } } catch (_) { } };
+    const h = () => setTimeout(chk, 300);
+    const tmr = setInterval(chk, 2500);
+    window.addEventListener('storage', h); window.addEventListener('focus', h); document.addEventListener('visibilitychange', h);
+    function parar() { vivo = false; clearInterval(tmr); window.removeEventListener('storage', h); window.removeEventListener('focus', h); document.removeEventListener('visibilitychange', h); }
+    return parar;
+  }
+
   async function garantirMfa() {
     const mfa = C.cli.auth.mfa;
     const { data: aal } = await mfa.getAuthenticatorAssuranceLevel();
@@ -4391,15 +4403,17 @@ const LBAuth = (() => {
         <div class="lba-btns"><button class="lba-btn" id="lba-x">Sair</button><button class="lba-btn pri" id="lba-ok">Confirmar</button></div>`);
       const q = id => ov.querySelector('#' + id);
       setTimeout(() => q('lba-cod').focus(), 50);
-      q('lba-x').onclick = () => { ov.remove(); res(false); };
+      const fim = ok => { parar(); ov.remove(); res(ok); };
+      const parar = vigiarOutroHub(() => fim(true));
+      q('lba-x').onclick = async () => { fim(!!(await loginCompleto().catch(() => null))); };
       q('lba-ok').onclick = async () => {
         const code = q('lba-cod').value.replace(/\D/g, '');
         if (code.length !== 6) { q('lba-err').textContent = 'Digite os 6 números do aplicativo.'; return; }
         q('lba-ok').disabled = true;
         const { error: e2 } = await C.cli.auth.mfa.challengeAndVerify({ factorId: data.id, code });
         q('lba-ok').disabled = false;
-        if (e2) { q('lba-err').textContent = 'Código errado ou vencido. Confira o número que está aparecendo agora no aplicativo.'; return; }
-        ov.remove(); res(true);
+        if (e2) { if (await loginCompleto().catch(() => null)) { fim(true); return; } q('lba-err').textContent = 'Código errado ou vencido. Confira o número que está aparecendo agora no aplicativo.'; return; }
+        fim(true);
       };
       ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
     });
@@ -4416,7 +4430,9 @@ const LBAuth = (() => {
       const q = id => ov.querySelector('#' + id);
       setTimeout(() => q('lba-cod').focus(), 50);
       let erros = 0;
-      q('lba-x').onclick = () => { ov.remove(); res(false); };
+      const fim = ok => { parar(); ov.remove(); res(ok); };
+      const parar = vigiarOutroHub(() => fim(true));
+      q('lba-x').onclick = async () => { fim(!!(await loginCompleto().catch(() => null))); };
       q('lba-ok').onclick = async () => {
         const code = q('lba-cod').value.replace(/\D/g, '');
         if (code.length !== 6) { q('lba-err').textContent = 'Digite os 6 números do aplicativo.'; return; }
@@ -4424,25 +4440,33 @@ const LBAuth = (() => {
         const { error } = await C.cli.auth.mfa.challengeAndVerify({ factorId, code });
         q('lba-ok').disabled = false;
         if (error) {
+          if (await loginCompleto().catch(() => null)) { fim(true); return; }
           erros++; q('lba-cod').value = '';
           q('lba-err').textContent = erros >= 5 ? 'Muitos códigos errados. Saia e entre de novo.' : 'Código errado ou vencido. Use o número que está aparecendo agora.';
           if (erros >= 5) q('lba-ok').disabled = true;
           return;
         }
-        ov.remove(); res(true);
+        fim(true);
       };
       ov.addEventListener('keydown', e => { if (e.key === 'Enter') q('lba-ok').click(); });
     });
   }
 
+  async function desistir(sempre) {
+    try { if (SESS?.token) await C.cli.rpc('imp_logout', { p_token: SESS.token }); } catch (_) { }
+    SESS = null;
+    if (!sempre && await loginCompleto().catch(() => null)) return;   // outro hub já entrou com o código: não derruba
+    try { await C.cli.auth.signOut({ scope: 'local' }); } catch (_) { }
+  }
+
   async function abrirSessao() {
-    if (!(await garantirMfa())) { await sair(true); return { ok: false, erro: 'É preciso digitar o código do celular para entrar.' }; }
+    if (!(await garantirMfa())) { await desistir(); return { ok: false, erro: 'É preciso digitar o código do celular para entrar.' }; }
     const { data, error } = await C.cli.rpc('imp_sessao_auth');
     if (error || !data || !data.ok) return { ok: false, erro: (data && data.erro) || 'Não foi possível abrir sua sessão.' };
     SESS = data;
     if (SESS.trocar_senha) {
       const ok = await trocarSenha(true);
-      if (!ok) { await sair(true); return { ok: false, erro: 'É preciso criar uma senha nova para continuar.' }; }
+      if (!ok) { await desistir(true); return { ok: false, erro: 'É preciso criar uma senha nova para continuar.' }; }
       SESS.trocar_senha = false;
     }
     C.onPronto(SESS);
@@ -4483,7 +4507,7 @@ const LBAuth = (() => {
     const { data } = await C.cli.auth.getSession();
     if (!data?.session) { mostrarLoginAguardando(''); return; }
     const r = await abrirSessao();
-    if (!r.ok) { await C.cli.auth.signOut({ scope: 'local' }).catch(() => { }); mostrarLoginAguardando(r.erro === 'Faça login.' ? '' : r.erro); }
+    if (!r.ok) { if (!(await loginCompleto().catch(() => null))) await C.cli.auth.signOut({ scope: 'local' }).catch(() => { }); mostrarLoginAguardando(r.erro === 'Faça login.' ? '' : r.erro); }
   }
 
   // Usuário sem acesso a ESTE hub: fecha só a sessão deste hub, sem derrubar o login dos outros.
