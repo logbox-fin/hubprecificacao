@@ -1756,7 +1756,7 @@ async function _trocaExecutar(){
   const {antigo,novo}=_trocaSku;
   let res=null;
   try{
-    const resp=await fetch(SUPA_URL+'/functions/v1/trocar-sku',{method:'POST',headers:{'Authorization':'Bearer '+SUPA_KEY,'apikey':SUPA_KEY,'Content-Type':'application/json'},
+    const resp=await fetch(SUPA_URL+'/functions/v1/trocar-sku',{method:'POST',headers:{'Authorization':'Bearer '+(await LBAuth.token()),'apikey':SUPA_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({antigo,novo,prec:true,imp,origem:'precificacao',por:(CU&&CU.user)||null})});
     res=await resp.json().catch(()=>null);
   }catch(e){res={ok:false,error:'Sem conexão com o servidor'};}
@@ -4135,8 +4135,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p12';
-const MUDANCAS_PREC=[['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p13';
+const MUDANCAS_PREC=[['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4702,7 +4702,10 @@ const LBAuth = (() => {
     usuarios();
   }
 
-  return { iniciar, entrar, sair, semAcesso, trocarSenha: () => trocarSenha(false), acessos, sessao: () => SESS, esc };
+  // token do login atual (para chamar as funções do servidor em nome de quem está logado)
+  async function token() { try { const { data } = await C.cli.auth.getSession(); return (data && data.session && data.session.access_token) || C.anon; } catch (_) { return C.anon; } }
+
+  return { iniciar, entrar, sair, semAcesso, token, trocarSenha: () => trocarSenha(false), acessos, sessao: () => SESS, esc };
 })();
 /* =================== FIM LOGIN ÚNICO LOGBOX =================== */
 
