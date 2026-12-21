@@ -4135,8 +4135,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p9';
-const MUDANCAS_PREC=[['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.21-p10';
+const MUDANCAS_PREC=[['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4277,7 +4277,7 @@ function exportarHistExcel(){
 
 /* ---- Login novo ---- */
 async function entrarComSessao(s){
-  if(!(s.admin||(s.abas||[]).includes('precificacao'))){await LBAuth.sair(true);mostrarLoginPrec('Seu usuário não tem acesso ao Hub de Precificação.');return;}
+  if(!(s.admin||(s.abas||[]).includes('precificacao'))){await LBAuth.semAcesso();mostrarLoginPrec('Seu usuário não tem acesso ao Hub de Precificação.');return;}
   CU={id:s.usuario,nome:s.nome||s.usuario,user:s.usuario,perfil:'admin'};
   document.getElementById('login-screen').style.display='none';
   await sbLoad();initData();
@@ -4449,20 +4449,67 @@ const LBAuth = (() => {
     return { ok: true };
   }
 
+  // ---- Login compartilhado entre os hubs (mesmo navegador) ----
+  // Os hubs ficam no mesmo endereço, então o navegador guarda um login só. Uma aba que está
+  // na tela de login percebe quando o login foi feito em outro hub e entra junto, sem senha
+  // nem código — só se o login de lá já estiver completo (código do celular confirmado).
+  let aguardandoLogin = false, abrindo = false, negadoAqui = false, ouvindo = false, tmrAprov = null;
+  async function loginCompleto() {
+    const { data } = await C.cli.auth.getSession();
+    if (!data?.session) return null;
+    const { data: aal } = await C.cli.auth.mfa.getAuthenticatorAssuranceLevel();
+    return (aal && aal.currentLevel === 'aal2') ? data.session : null;
+  }
+  async function tentarAproveitar() {
+    if (SESS || abrindo || !aguardandoLogin || negadoAqui || document.querySelector('.lba-ov')) return;
+    try {
+      if (!(await loginCompleto())) return;
+      abrindo = true;
+      const r = await abrirSessao();
+      if (r.ok) aguardandoLogin = false;
+    } catch (_) { } finally { abrindo = false; }
+  }
+  function agendarAproveitar() { clearTimeout(tmrAprov); tmrAprov = setTimeout(tentarAproveitar, 400); }
+  function ouvirOutrosHubs() {
+    if (ouvindo) return; ouvindo = true;
+    window.addEventListener('storage', e => { if (e.key && /^sb-.*-auth-token$/.test(e.key)) agendarAproveitar(); });
+    window.addEventListener('focus', agendarAproveitar);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) agendarAproveitar(); });
+  }
+  function mostrarLoginAguardando(msg) { aguardandoLogin = true; ouvirOutrosHubs(); C.mostrarLogin(msg); }
+
   async function iniciar(cfg) {
     C = cfg;
     const { data } = await C.cli.auth.getSession();
-    if (!data?.session) { C.mostrarLogin(''); return; }
+    if (!data?.session) { mostrarLoginAguardando(''); return; }
     const r = await abrirSessao();
-    if (!r.ok) { await C.cli.auth.signOut().catch(() => { }); C.mostrarLogin(r.erro === 'Faça login.' ? '' : r.erro); }
+    if (!r.ok) { await C.cli.auth.signOut({ scope: 'local' }).catch(() => { }); mostrarLoginAguardando(r.erro === 'Faça login.' ? '' : r.erro); }
+  }
+
+  // Usuário sem acesso a ESTE hub: fecha só a sessão deste hub, sem derrubar o login dos outros.
+  async function semAcesso() {
+    try { if (SESS?.token) await C.cli.rpc('imp_logout', { p_token: SESS.token }); } catch (_) { }
+    SESS = null; negadoAqui = true; aguardandoLogin = true; ouvirOutrosHubs();
   }
 
   async function entrar(usuario, senha) {
+    negadoAqui = false;
+    // Se este mesmo usuário já entrou (com o código) em outro hub neste computador, aproveita aquele login.
+    try {
+      const atual = await loginCompleto();
+      const email = String(usuario || '').trim().toLowerCase() + '@usuarios.logbox.app';
+      if (atual && atual.user && String(atual.user.email || '').toLowerCase() === email) {
+        const r0 = await abrirSessao();
+        if (r0.ok) { aguardandoLogin = false; return r0; }
+      }
+    } catch (_) { }
     const r = await chamar('auth-entrar', { usuario, senha }, false);
     if (!r.ok) return r;
     const { error } = await C.cli.auth.setSession(r.session);
     if (error) return { ok: false, erro: 'Não consegui abrir a sessão: ' + error.message };
-    return await abrirSessao();
+    const r2 = await abrirSessao();
+    if (r2.ok) aguardandoLogin = false;
+    return r2;
   }
 
   async function sair(semRecarregar) {
@@ -4602,7 +4649,7 @@ const LBAuth = (() => {
     usuarios();
   }
 
-  return { iniciar, entrar, sair, trocarSenha: () => trocarSenha(false), acessos, sessao: () => SESS, esc };
+  return { iniciar, entrar, sair, semAcesso, trocarSenha: () => trocarSenha(false), acessos, sessao: () => SESS, esc };
 })();
 /* =================== FIM LOGIN ÚNICO LOGBOX =================== */
 
