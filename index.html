@@ -705,9 +705,12 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
             <div class="fg"><label class="fl">PIS/COFINS sobre Frete (%)</label><div class="pfx"><span>%</span><input type="number" id="fc-pis-frete" step="0.01" class="full"></div></div>
             <div class="fg"><label class="fl">PIS/COFINS sobre Tarifa (%)</label><div class="pfx"><span>%</span><input type="number" id="fc-pis-tar" step="0.01" class="full"></div></div>
             <div class="fg"><label class="fl">PIS/COFINS sobre ADS (%)</label><div class="pfx"><span>%</span><input type="number" id="fc-pis-ads" step="0.01" class="full"></div></div>
-            <div class="fg"><label class="fl">ICMS Crédito sobre Frete (%)</label><div class="pfx"><span>%</span><input type="number" id="fc-icms-frete" step="0.01" class="full"></div></div>
-            <div class="fg"><label class="fl">Preço mínimo p/ crédito ICMS Frete (R$)</label><div class="pfx"><span>R$</span><input type="number" id="fc-preco-frete" step="0.01" class="full"></div></div>
           </div>
+          <div class="sl" style="margin-top:14px;">Créditos por marketplace</div>
+          <div class="tmu tsm" style="margin-bottom:8px;">Frete: crédito de PIS/COFINS + ICMS sobre o valor do frete, só se o marketplace credita frete e o preço de venda for igual ou maior que o PV mínimo. Tarifa e Ads: crédito de PIS/COFINS onde estiver "S".</div>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr>
+            <th style="padding:6px 8px;border:1px solid var(--border);text-align:left;">Marketplace</th><th style="padding:6px 8px;border:1px solid var(--border);">Credita frete</th><th style="padding:6px 8px;border:1px solid var(--border);">PV mínimo (R$)</th><th style="padding:6px 8px;border:1px solid var(--border);">ICMS frete %</th><th style="padding:6px 8px;border:1px solid var(--border);">Credita tarifa</th><th style="padding:6px 8px;border:1px solid var(--border);">Credita ads</th>
+          </tr></thead><tbody id="fc-cred-tbody"></tbody></table></div>
         </div>
         <div class="card" style="margin-bottom:16px;">
           <div class="sl">CMV Contábil — Entrada</div>
@@ -1101,6 +1104,7 @@ tr.drag-over{border-top:2px solid var(--accent2)!important;}
       <span class="mod-mg-lbl">Custo Ajustado</span>
       <span class="mod-mg-val" id="mgd-aj" style="color:var(--purple);">—</span>
     </div>
+    <div id="mgd-cred" class="tmu tsm" style="margin:2px 0 6px;line-height:1.5;"></div>
     <hr class="mod-mg-sep">
     <div class="mod-mg-card mod-mg-card-g">
       <div class="mod-mg-card-title mod-mg-card-title-g">Margem Gerencial — base: Custo Ajustado</div>
@@ -1400,8 +1404,9 @@ function toast(msg,type='ok'){const t=document.getElementById('toast');if(!t)ret
 // CÁLCULOS
 function calcCMV(p){const fc=getFC();const c=parseFloat(p.custo)||0,st=parseFloat(p.st)||0,ipi=(parseFloat(p.ipi)||0)/100,icms=(parseFloat(p.icms)||0)/100,temST=st>0,icmsZero=icms===0,pisPct=(fc.pisEntrada||9.25)/100;if(p.tipo==='Importado')return parseFloat(c.toFixed(4));// ICMS 0% trata igual ST (sem crédito ICMS na entrada)
 const usarRegST=temST||icmsZero;const pis=usarRegST?pisPct*(c+c*ipi):pisPct*(c-c*icms+c*ipi);return parseFloat((usarRegST?(c+st+c*ipi-pis):(c+c*ipi-pis-c*icms)).toFixed(4));}
-function cAj(p,frete,tarP,reb,adsP,preco){const fc=getFC();const base=calcCMV(p),fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;return parseFloat((base-fr*pisFr-Math.max(0,pr*tar-rb)*pisTr-(pr*ads)*pisAd).toFixed(4));}
-function cMarg(p,preco,frete,tarP,reb,adsP){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr),icmsBase=(parseFloat(p.icms)||0),temST=(parseFloat(p.st)||0)>0,icmsSaidaPct=(temST||(p.tipo!=='Importado'&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(p.tipo==='Importado'?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(icmsBase===0?(fc.icmsNacST||9.45)/100:(fc.icmsNacSem||18.5)/100)),icmsSaida=pr*icmsSaidaPct,pisSaida=(fc.pisSaida||9.25)/100*(pr-icmsSaida),ipiSaida=p.tipo==='Importado'?(pr*(parseFloat(p.ipi)||0)/100):0,mR=pr-aj-fr-Math.max(0,pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
+function credDet(p,frete,tarP,reb,adsP,preco,mk){/* Pacote 16: créditos do custo ajustado (sem mk = regra antiga: PIS/COFINS em tudo) */const fc=getFC();const fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;const c=credMkFC(fc,mk);const tarL=Math.max(0,pr*tar-rb),adsV=pr*ads;if(!c)return{frPis:fr*pisFr,frIcms:0,tar:tarL*pisTr,ads:adsV*pisAd,frCredita:true,motivo:''};const pv=parseFloat(c.pv)||0;const frOk=!!c.fr&&pr>=pv;return{frPis:frOk?fr*pisFr:0,frIcms:frOk?fr*(parseFloat(c.icms)||0)/100:0,tar:c.tar?tarL*pisTr:0,ads:c.ads?adsV*pisAd:0,frCredita:frOk,motivo:!c.fr?'este marketplace não credita frete':(!frOk?'preço abaixo do PV mínimo de '+fR(pv):'')};}
+function cAj(p,frete,tarP,reb,adsP,preco,mk){if(mk!==undefined){const cd=credDet(p,frete,tarP,reb,adsP,preco,mk);return parseFloat((calcCMV(p)-cd.frPis-cd.frIcms-cd.tar-cd.ads).toFixed(4));}const fc=getFC();const base=calcCMV(p),fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;return parseFloat((base-fr*pisFr-Math.max(0,pr*tar-rb)*pisTr-(pr*ads)*pisAd).toFixed(4));}
+function cMarg(p,preco,frete,tarP,reb,adsP,mk){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr,mk),icmsBase=(parseFloat(p.icms)||0),temST=(parseFloat(p.st)||0)>0,icmsSaidaPct=(temST||(p.tipo!=='Importado'&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(p.tipo==='Importado'?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(icmsBase===0?(fc.icmsNacST||9.45)/100:(fc.icmsNacSem||18.5)/100)),icmsSaida=pr*icmsSaidaPct,pisSaida=(fc.pisSaida||9.25)/100*(pr-icmsSaida),ipiSaida=p.tipo==='Importado'?(pr*(parseFloat(p.ipi)||0)/100):0,mR=pr-aj-fr-Math.max(0,pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
 
 // === MARGEM DE CONTRIBUIÇÃO — cálculo centralizado p/ persistência (mesma fórmula da tela) ===
 // Roteamento de frete/tarifa por canal (usado na tela e na persistência — fonte única, sem duplicar fórmula)
@@ -1427,7 +1432,7 @@ function calcMC(p,mk,d){
     if(desc&&vend)precoCalc=pvMedio(preco,desc,vend);
   }
   const reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;
-  const m=cMarg(p,precoCalc,fr,tar,reb,ads);
+  const m=cMarg(p,precoCalc,fr,tar,reb,ads,mk);
   return(m&&m.p!=='')?parseFloat(m.p):null;
 }
 // Recalcula e grava a M.C. de todos os marketplaces ativos de 1 SKU (chamado ao salvar produto/custo/fiscal do item)
@@ -1474,6 +1479,13 @@ let CU=null;
 const PL={admin:'Administrador',meli:'Resp. Mercado Livre',shp:'Resp. Shopee',amz:'Resp. Amazon',tkt:'Resp. TikTok',mga:'Resp. Magalu'};
 const FC_DEFAULT={icmsImp12:15.5,icmsImp18:18.5,icmsNacST:9.5,icmsNacSem:18.5,pisSaida:9.25,pisFrete:9.25,pisTar:9.25,pisAds:9.25,icmsFrete:12,precoFrete:78.99,pisEntrada:9.25,tktFaixas:[{limiar:50,tar:10,frete:4},{limiar:999999,tar:6,frete:6}],mgaFrete:5,mgaFreteFixo:5,mgaTar:9.9,mgAmarelo:15,mgVerde:18,shpFaixas:[{ate:79.99,frete:4,tar:20},{ate:99.99,frete:16,tar:14},{ate:199.99,frete:20,tar:14},{ate:999999,frete:26,tar:14}]};
 function getFC(){return Object.assign({},FC_DEFAULT,LS.get('lb_fiscal')||{});}
+/* Pacote 16 (22/12/2026): créditos por marketplace com as regras de hoje (2026) — mesmo modelo da tabela de 2027, sem ISS */
+const CRED_MK_DEFAULT={meli:{fr:true,pv:79.9,icms:12,tar:true,ads:true},tkt:{fr:true,pv:0,icms:12,tar:true,ads:true},shp:{fr:false,pv:0,icms:12,tar:true,ads:true},amz:{fr:false,pv:0,icms:12,tar:true,ads:true},mga:{fr:false,pv:0,icms:12,tar:true,ads:true}};
+const CRED_MK_NOMES=[['meli','Mercado Livre'],['tkt','TikTok Shop'],['shp','Shopee'],['amz','Amazon'],['mga','Magalu']];
+function credMkFC(fc,mk){const d=CRED_MK_DEFAULT[mk];if(!d)return null;const c=((fc||getFC()).credMk||{})[mk]||{};return Object.assign({},d,c);}
+function renderCredMk(fc){const tb=document.getElementById('fc-cred-tbody');if(!tb)return;const td='padding:6px 8px;border:1px solid var(--border);text-align:center;';const sel=(id,v)=>`<select id="${id}" style="font-size:12px;padding:3px 6px;"><option value="S"${v?' selected':''}>S</option><option value="N"${!v?' selected':''}>N</option></select>`;const inp=(id,v)=>`<input type="number" step="0.01" id="${id}" value="${v}" style="width:90px;padding:4px 6px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);color:var(--text);">`;
+  tb.innerHTML=CRED_MK_NOMES.map(([k,n])=>{const c=credMkFC(fc,k);return`<tr><td style="${td}text-align:left;font-weight:700;">${n}</td><td style="${td}">${sel('cr-fr-'+k,c.fr)}</td><td style="${td}">${inp('cr-pv-'+k,c.pv)}</td><td style="${td}">${inp('cr-icms-'+k,c.icms)}</td><td style="${td}">${sel('cr-tar-'+k,c.tar)}</td><td style="${td}">${sel('cr-ads-'+k,c.ads)}</td></tr>`;}).join('');}
+function lerCredMk(){const o={};const v=id=>document.getElementById(id);for(const[k]of CRED_MK_NOMES){if(!v('cr-fr-'+k))return(getFC().credMk||null);o[k]={fr:v('cr-fr-'+k).value==='S',pv:parseFloat(v('cr-pv-'+k).value)||0,icms:parseFloat(v('cr-icms-'+k).value)||0,tar:v('cr-tar-'+k).value==='S',ads:v('cr-ads-'+k).value==='S'};}return o;}
 
 function initData(){
   // Pacote 2: só prepara valores padrão NA TELA. Nunca grava no banco (antes podia zerar o lb_cmv_data e trocar
@@ -1504,7 +1516,7 @@ function buildSB(){
   setTimeout(()=>{initRealtime();initPresence();},500);
   let items=[];
   if(CU.perfil==='admin'){
-    items=[ALL_NAV_ITEMS.dash,ALL_NAV_ITEMS.base,{sec:'Marketplaces'},ALL_NAV_ITEMS.meli,ALL_NAV_ITEMS.amz,ALL_NAV_ITEMS.shp,ALL_NAV_ITEMS.tkt,ALL_NAV_ITEMS.mga,ALL_NAV_ITEMS.rap,{sec:'Financeiro'},ALL_NAV_ITEMS.cmv,ALL_NAV_ITEMS.hist,{sec:'Administração'},ALL_NAV_ITEMS.admin,{id:'fiscal',lbl:'Config. Fiscais',dot:'#a16207'}];
+    items=[ALL_NAV_ITEMS.dash,ALL_NAV_ITEMS.base,{sec:'Marketplaces'},ALL_NAV_ITEMS.meli,ALL_NAV_ITEMS.amz,ALL_NAV_ITEMS.shp,ALL_NAV_ITEMS.tkt,ALL_NAV_ITEMS.mga,ALL_NAV_ITEMS.rap,{sec:'Financeiro'},ALL_NAV_ITEMS.cmv,ALL_NAV_ITEMS.hist,{sec:'Administração'},/* Pacote 16: Acessos fica só no botão perto do nome */{id:'fiscal',lbl:'Config. Fiscais',dot:'#a16207'}];
   }else{
     const perms=Array.isArray(CU.perfil)?CU.perfil:[];
     if(perms.includes('dash'))items.push(ALL_NAV_ITEMS.dash);
@@ -1558,7 +1570,7 @@ function initFiscal(){
   s('fc-icms-nac-st').value=fc.icmsNacST;s('fc-icms-nac-sem').value=fc.icmsNacSem;
   s('fc-pis-saida').value=fc.pisSaida;s('fc-pis-frete').value=fc.pisFrete;
   s('fc-pis-tar').value=fc.pisTar;s('fc-pis-ads').value=fc.pisAds;
-  s('fc-icms-frete').value=fc.icmsFrete;s('fc-preco-frete').value=fc.precoFrete;
+  renderCredMk(fc);
   s('fc-pis-entrada').value=fc.pisEntrada;const tktF=fc.tktFaixas||FC_DEFAULT.tktFaixas;s('fc-tkt-tar-baixo').value=tktF[0].tar;s('fc-tkt-frete-baixo').value=tktF[0].frete;s('fc-tkt-tar-alto').value=tktF[1].tar;s('fc-tkt-frete-alto').value=tktF[1].frete;
   s('fc-mga-frete-fixo').value=fc.mgaFreteFixo||5;s('fc-mga-tar').value=fc.mgaTar;
   s('fc-mg-amarelo').value=fc.mgAmarelo;s('fc-mg-verde').value=fc.mgVerde;
@@ -1567,7 +1579,7 @@ function initFiscal(){
 let _shpFaixas=[];
 function renderShpFaixas(faixas){_shpFaixas=faixas?JSON.parse(JSON.stringify(faixas)):JSON.parse(JSON.stringify(FC_DEFAULT.shpFaixas));const tb=document.getElementById('fc-shp-tbody');if(!tb)return;const tdS='padding:6px 8px;border:1px solid var(--border);';tb.innerHTML=_shpFaixas.map((f,i)=>`<tr><td style="${tdS}"><input type="number" step="0.01" value="${f.ate>=999999?'':f.ate}" placeholder="∞ (última faixa)" style="width:100%;border:none;background:transparent;font-size:12px;font-family:var(--font);" onchange="_shpFaixas[${i}].ate=parseFloat(this.value)||999999"></td><td style="${tdS}"><input type="number" step="0.01" value="${f.frete}" style="width:100%;border:none;background:transparent;font-size:12px;font-family:var(--font);" onchange="_shpFaixas[${i}].frete=parseFloat(this.value)||0"></td><td style="${tdS}"><input type="number" step="0.01" value="${f.tar}" style="width:100%;border:none;background:transparent;font-size:12px;font-family:var(--font);" onchange="_shpFaixas[${i}].tar=parseFloat(this.value)||0"></td><td style="${tdS};text-align:center;"><button class="btn btn-sm btn-d" onclick="_shpFaixas.splice(${i},1);renderShpFaixas(_shpFaixas)">−</button></td></tr>`).join('');}
 function addShpFaixa(){_shpFaixas.push({ate:999999,frete:0,tar:0});renderShpFaixas(_shpFaixas);}
-async function saveFiscal(){const g=id=>parseFloat(document.getElementById(id).value)||0;const fc={icmsImp12:g('fc-icms-imp-12'),icmsImp18:g('fc-icms-imp-18'),icmsNacST:g('fc-icms-nac-st'),icmsNacSem:g('fc-icms-nac-sem'),pisSaida:g('fc-pis-saida'),pisFrete:g('fc-pis-frete'),pisTar:g('fc-pis-tar'),pisAds:g('fc-pis-ads'),icmsFrete:g('fc-icms-frete'),precoFrete:g('fc-preco-frete'),pisEntrada:g('fc-pis-entrada'),tktFaixas:[{limiar:50,tar:g('fc-tkt-tar-baixo'),frete:g('fc-tkt-frete-baixo')},{limiar:999999,tar:g('fc-tkt-tar-alto'),frete:g('fc-tkt-frete-alto')}],mgaFrete:5,mgaFreteFixo:g('fc-mga-frete-fixo'),mgaTar:g('fc-mga-tar'),mgAmarelo:g('fc-mg-amarelo'),mgVerde:g('fc-mg-verde'),shpFaixas:_shpFaixas};LS.set('lb_fiscal',fc);toast('Configurações fiscais salvas! Recalculando margens...');const n=await recalcMcTodos();toast('Margens recalculadas em '+n+' item(ns)!');refreshTelaAtual();}
+async function saveFiscal(){const g=id=>parseFloat(document.getElementById(id).value)||0;const fc={icmsImp12:g('fc-icms-imp-12'),icmsImp18:g('fc-icms-imp-18'),icmsNacST:g('fc-icms-nac-st'),icmsNacSem:g('fc-icms-nac-sem'),pisSaida:g('fc-pis-saida'),pisFrete:g('fc-pis-frete'),pisTar:g('fc-pis-tar'),pisAds:g('fc-pis-ads'),icmsFrete:getFC().icmsFrete,precoFrete:getFC().precoFrete,credMk:lerCredMk(),pisEntrada:g('fc-pis-entrada'),tktFaixas:[{limiar:50,tar:g('fc-tkt-tar-baixo'),frete:g('fc-tkt-frete-baixo')},{limiar:999999,tar:g('fc-tkt-tar-alto'),frete:g('fc-tkt-frete-alto')}],mgaFrete:5,mgaFreteFixo:g('fc-mga-frete-fixo'),mgaTar:g('fc-mga-tar'),mgAmarelo:g('fc-mg-amarelo'),mgVerde:g('fc-mg-verde'),shpFaixas:_shpFaixas};LS.set('lb_fiscal',fc);toast('Configurações fiscais salvas! Recalculando margens...');const n=await recalcMcTodos();toast('Margens recalculadas em '+n+' item(ns)!');refreshTelaAtual();}
 function refreshTelaAtual(){
   const ativa=document.querySelector('.screen.active');
   if(!ativa)return;
@@ -1601,13 +1613,13 @@ function rDash(){
   const chipEl=document.getElementById('dash-filtros-ativos');
   if(chipEl)chipEl.innerHTML=chips.map(ch=>`<span style="display:inline-block;background:var(--accent2);color:#fff;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;margin:2px;cursor:pointer;" onclick="document.getElementById('${ch.id}').value='';rDash()">✕ ${ch.lbl}</span>`).join('');
   function getMkList(){return f.mk?[f.mk]:['meli','shp','tkt','amz','mga'];}
-  function avgMkFilt(mk){const at=psFilt.filter(p=>p[mk]);const vs=at.map(p=>{if((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))return null;const d=mkt[mk+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;let fr,tar,reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;if(mk==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(mk==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(mk==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(mk==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}const m=cMarg(p,pr,fr,tar,reb,ads);return m.p===''?null:m.p;}).filter(v=>v!==null);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgMkFilt(mk){const at=psFilt.filter(p=>p[mk]);const vs=at.map(p=>{if((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))return null;const d=mkt[mk+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;let fr,tar,reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;if(mk==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(mk==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(mk==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(mk==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}const m=cMarg(p,pr,fr,tar,reb,ads,mk);return m.p===''?null:m.p;}).filter(v=>v!==null);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
   const mks=getMkList();
   const imp=psFilt.filter(p=>p.tipo==='Importado'),nac=psFilt.filter(p=>p.tipo==='Nacional'||p.tipo==='Terceiro Importado');
   const tm=psFilt.filter(p=>p.meli).length,ts=psFilt.filter(p=>p.shp).length,ta=psFilt.filter(p=>p.amz).length;
   function getMktFreteTar(k,d,p,pr){let fr,tar;if(k==='meli'){fr=fM(p.peso,pr);tar=parseFloat(d.tar)||0;}else if(k==='shp'){const sc=fShp(pr);fr=sc.frete;tar=sc.tar;}else if(k==='tkt'){const tc=fTkt(d,pr);fr=tc.frete;tar=tc.tar;}else if(k==='mga'){const mc2=fMga(d,p.peso,pr);fr=mc2.frete;tar=mc2.tar;}else{fr=parseFloat(d.frete)||0;tar=parseFloat(d.tar)||0;}return{fr,tar};}
-  function avgTipo(tipo){const at=psFilt.filter(p=>p.tipo===tipo);const vs=[];at.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
-  function avgGeral(){const vs=[];psFilt.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgTipo(tipo){const at=psFilt.filter(p=>p.tipo===tipo);const vs=[];at.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0,k);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
+  function avgGeral(){const vs=[];psFilt.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const{fr,tar}=getMktFreteTar(k,d,p,pr);const m=cMarg(p,pr,fr,tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0,k);if(m.p!=='')vs.push(m.p);});});return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;}
   const amMeli=avgMkFilt('meli'),amShp=avgMkFilt('shp'),amAmz=avgMkFilt('amz'),amMga=avgMkFilt('mga');
   const amImp=avgTipo('Importado'),amNac=avgTipo('Nacional'),amGeral=avgGeral();
   const isQtd=f.metrica==='qtd';
@@ -1627,7 +1639,7 @@ function rDash(){
   if(dm2)dm2.innerHTML=mkCards.map(x=>{const mg=isQtd?x.ativos:(x.avg===null?'—':fn(x.avg)+'%');const col=isQtd?'var(--text)':x.avg===null?'var(--text3)':x.avg<15?'var(--red)':x.avg<18?'var(--yellow)':'var(--green)';const bar=isQtd?0:x.avg===null?0:Math.min(100,x.avg/30*100);return`<div class="sc" style="background:${x.bg};"><div class="sc-l" style="color:${x.dot};">${x.lbl}</div><div style="font-size:36px;font-weight:700;color:${col};margin:8px 0;">${mg}</div><div style="background:#e5e7eb;border-radius:4px;height:6px;margin-bottom:8px;"><div style="background:${col};height:6px;border-radius:4px;width:${bar}%;"></div></div><div class="sc-s" style="color:${x.dot};">${x.ativos} produtos ativos</div></div>`;}).join('');
   const marcasDash=[...new Set(psFilt.map(p=>p.marca).filter(Boolean))].sort();
   const dmarcas=document.getElementById('dash-marcas');
-  if(dmarcas){if(!marcasDash.length){dmarcas.innerHTML='<div class="tmu tsm" style="grid-column:1/-1;">Nenhuma marca encontrada.</div>';return;}dmarcas.innerHTML=marcasDash.map(marca=>{const mps=psFilt.filter(p=>p.marca===marca);const vs=[];mps.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const fr=k==='meli'?fM(p.peso,pr):(parseFloat(d.frete)||0);const m=cMarg(p,pr,fr,d.tar,d.reb,d.ads);if(m.p!=='')vs.push(m.p);});});const avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;const col=avg===null?'var(--text3)':avg<0?'#111':avg<(getFC().mgAmarelo||15)?'var(--red)':avg<(getFC().mgVerde||18)?'var(--yellow)':'var(--green)';const mgS=isQtd?mps.length:(avg===null?'—':fn(avg)+'%');const mgL=isQtd?'produtos':'margem média';return`<div class="sc" style="border-left:3px solid ${col};"><div class="sc-l">${marca}</div><div class="sc-v" style="color:${col};font-size:20px;">${mgS}</div><div class="sc-s">${mps.length} produto(s) · ${mgL}</div></div>`;}).join('');}
+  if(dmarcas){if(!marcasDash.length){dmarcas.innerHTML='<div class="tmu tsm" style="grid-column:1/-1;">Nenhuma marca encontrada.</div>';return;}dmarcas.innerHTML=marcasDash.map(marca=>{const mps=psFilt.filter(p=>p.marca===marca);const vs=[];mps.forEach(p=>{mks.forEach(k=>{if(!p[k])return;if((k==='meli'||k==='mga')&&!(parseFloat(p.peso)>0))return;const d=mkt[k+'_'+p.sku]||{};const pr=parseFloat(d.preco)||0;const fr=k==='meli'?fM(p.peso,pr):(parseFloat(d.frete)||0);const m=cMarg(p,pr,fr,d.tar,d.reb,d.ads,k);if(m.p!=='')vs.push(m.p);});});const avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;const col=avg===null?'var(--text3)':avg<0?'#111':avg<(getFC().mgAmarelo||15)?'var(--red)':avg<(getFC().mgVerde||18)?'var(--yellow)':'var(--green)';const mgS=isQtd?mps.length:(avg===null?'—':fn(avg)+'%');const mgL=isQtd?'produtos':'margem média';return`<div class="sc" style="border-left:3px solid ${col};"><div class="sc-l">${marca}</div><div class="sc-v" style="color:${col};font-size:20px;">${mgS}</div><div class="sc-s">${mps.length} produto(s) · ${mgL}</div></div>`;}).join('');}
 }
 
 // FRETE MELI MODAL
@@ -1914,7 +1926,7 @@ function filtrarMkt(mk){
   const mktD=LS.get('lb_m')||{};
   if(!ordem||ordem==='sku-az')ps.sort((a,b)=>(a.sku||'').localeCompare(b.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));
   else if(ordem==='sku-za')ps.sort((a,b)=>(b.sku||'').localeCompare(a.sku||'','pt-BR',{numeric:true,sensitivity:'base'}));
-  else if(ordem==='mg-desc'||ordem==='mg-asc'){ps.sort((a,b)=>{const da=mktD[mk+'_'+a.sku]||{},db=mktD[mk+'_'+b.sku]||{};const pa=parseFloat(da.preco)||0,pb=parseFloat(db.preco)||0;const fa=mk==='meli'?fM(a.peso,pa):(parseFloat(da.frete)||0),fb=mk==='meli'?fM(b.peso,pb):(parseFloat(db.frete)||0);const ma=cMarg(a,pa,fa,da.tar,da.reb,da.ads),mb=cMarg(b,pb,fb,db.tar,db.reb,db.ads);const va=ma.p===''?-999:ma.p,vb=mb.p===''?-999:mb.p;return ordem==='mg-desc'?vb-va:va-vb;});}
+  else if(ordem==='mg-desc'||ordem==='mg-asc'){ps.sort((a,b)=>{const da=mktD[mk+'_'+a.sku]||{},db=mktD[mk+'_'+b.sku]||{};const pa=parseFloat(da.preco)||0,pb=parseFloat(db.preco)||0;const fa=mk==='meli'?fM(a.peso,pa):(parseFloat(da.frete)||0),fb=mk==='meli'?fM(b.peso,pb):(parseFloat(db.frete)||0);const ma=cMarg(a,pa,fa,da.tar,da.reb,da.ads,mk),mb=cMarg(b,pb,fb,db.tar,db.reb,db.ads,mk);const va=ma.p===''?-999:ma.p,vb=mb.p===''?-999:mb.p;return ordem==='mg-desc'?vb-va:va-vb;});}
   else if(ordem==='preco-desc'||ordem==='preco-asc'){ps.sort((a,b)=>{const pa=parseFloat((mktD[mk+'_'+a.sku]||{}).preco)||0,pb=parseFloat((mktD[mk+'_'+b.sku]||{}).preco)||0;return ordem==='preco-desc'?pb-pa:pa-pb;});}
   // Separar por tipo — Terceiro Importado aparece junto com Nacionais
   const imp=ps.filter(p=>p.tipo==='Importado');
@@ -1956,19 +1968,19 @@ function rowM(p,mk){
   const tarCell=isShp?`<td class="tdc col-tarifa" id="cell-tar-${mk}-${p.sku}">${pc(tar)}</td>`:editCell('tar-'+mk+'-'+p.sku,(isTkt?tar:isMga?(d.tar||9.9):(d.tar||0)),'pct','tar','64px','col-tarifa');
   const rebCell=editCell('reb-'+mk+'-'+p.sku,d.reb||0,'val','reb','80px','col-tarifa');
   const modCell=isMga?`<td class="tdc"><select style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--r);font-family:var(--font);background:var(--bg2);" onchange="setMgaMod('${p.sku}',this.value)" id="mod-mga-${p.sku}"><option value="coleta" ${(d.mgaMod||'coleta')==='coleta'?'selected':''}>Coleta</option><option value="full" ${d.mgaMod==='full'?'selected':''}>Full</option></select></td>`:'';  // Calcular MC com PV Médio (linha principal)
-  const aj=cAj(p,frete,tar,reb,ads,precoCalc);
+  const aj=cAj(p,frete,tar,reb,ads,precoCalc,mk);
   const _sp=(mk==='meli'||mk==='mga')&&preco>0&&!(parseFloat(p.peso)>0); /* PRC-06 */
-  const m0=cMarg(p,precoCalc,frete,tar,reb,ads),m=_sp?{r:'',p:''}:m0,mC=_sp?'':mc(m.p);
+  const m0=cMarg(p,precoCalc,frete,tar,reb,ads,mk),m=_sp?{r:'',p:''}:m0,mC=_sp?'':mc(m.p);
   const tarRMed=precoCalc?(precoCalc*tar/100-reb):0;
   const adsRMed=precoCalc?(precoCalc*ads/100):0;
   // Linhas extras PIX
   let pixRowsHtml='';
   if(isMeli&&pixD.desc){
-    const mPv=cMarg(p,preco,frete,tar,reb,ads);const mCpv=mc(mPv.p);
+    const mPv=cMarg(p,preco,frete,tar,reb,ads,mk);const mCpv=mc(mPv.p);
     const fretePix=fM(p.peso,preco);
-    const mPix=cMarg(p,precoPix,fretePix,tar,reb,ads);const mCpix=mc(mPix.p);
-    const ajPv=cAj(p,frete,tar,reb,ads,preco);
-    const ajPix=cAj(p,fretePix,tar,reb,ads,precoPix);
+    const mPix=cMarg(p,precoPix,fretePix,tar,reb,ads,mk);const mCpix=mc(mPix.p);
+    const ajPv=cAj(p,frete,tar,reb,ads,preco,mk);
+    const ajPix=cAj(p,fretePix,tar,reb,ads,precoPix,mk);
     const bgRow='background:#fffbeb;';
     pixRowsHtml=`<tr class="pix-row-${p.sku}" style="display:none;${bgRow}border-top:1px solid #fde68a;">
       <td style="${bgRow}"></td>
@@ -2033,8 +2045,8 @@ function lU(sku,mk){
   const precoPix=mk==='meli'&&pixD.desc?pvPix(preco,pixD.desc):preco;
   const precoMedio=mk==='meli'&&pixD.desc&&pixD.vend?pvMedio(preco,pixD.desc,pixD.vend):preco;
   const precoCalc=mk==='meli'?precoMedio:preco;
-  const aj=cAj(p,frete,tar,reb,ads,precoCalc);
-  const m=cMarg(p,precoCalc,frete,tar,reb,ads),mC=mc(m.p);
+  const aj=cAj(p,frete,tar,reb,ads,precoCalc,mk);
+  const m=cMarg(p,precoCalc,frete,tar,reb,ads,mk),mC=mc(m.p);
   const semPeso=(mk==='meli'||mk==='mga')&&preco>0&&!(parseFloat(p.peso)>0); /* PRC-06 */
   const elAJ=document.getElementById('aj-'+mk+'-'+sku);if(elAJ)elAJ.textContent=fR(aj);
   const eR=document.getElementById('mgR-'+mk+'-'+sku),eP=document.getElementById('mgP-'+mk+'-'+sku);
@@ -2139,11 +2151,11 @@ function cRap(){
     tar=g('rt');frete=g('rf');
   }
   // Bug 3 corrigido: usa cAj diretamente com tar em % (ex: 14 para 14%)
-  const aj=cAj(p,frete,tar,reb,ads,preco);
+  const aj=cAj(p,frete,tar,reb,ads,preco,rapT);
   const rcaj=document.getElementById('rcaj');if(rcaj)rcaj.textContent=custo?fR(aj):'R$ —';
   if(!preco){['rmr','rmp'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=id==='rmr'?'R$ —':'— %';el.style.color='var(--text3)';}});return;}
   // Usa cMarg para garantir resultado idêntico ao das tabelas
-  const resultado=cMarg(p,preco,frete,tar,reb,ads);
+  const resultado=cMarg(p,preco,frete,tar,reb,ads,rapT);
   const col=resultado.p<15?'var(--red)':resultado.p<18?'var(--yellow)':'var(--green)';
   const mr=document.getElementById('rmr'),mp=document.getElementById('rmp');
   if(mr){mr.textContent=fR(resultado.r);mr.style.color=col;}
@@ -2158,7 +2170,7 @@ function openDet(sku,mk){
   const d=gM(sku,mk);
   const preco=parseFloat(d.preco)||0,frete=mk==='meli'?fM(p.peso,preco):(parseFloat(d.frete)||0);
   const tar=parseFloat(d.tar)||0,reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;
-  const aj=cAj(p,frete,tar,reb,ads,preco);
+  const aj=cAj(p,frete,tar,reb,ads,preco,mk);
   const hist=(LS.get('lb_h')||[]).filter(x=>x.sku===sku).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
   const custoAnt=hist.length>0?fR(parseFloat(hist[0].ant)||0):fR(parseFloat(p.custo)||0);
   const fc3=getFC();
@@ -2168,7 +2180,7 @@ function openDet(sku,mk){
   const pisSaidaPct=(fc3.pisSaida||9.25)/100*(1-icmsSaidaPct);
   const denominador=1-icmsSaidaPct-ipiPct-(tar/100)-(ads/100)-pisSaidaPct;
   /* PRC-05: preço mínimo = menor preço com margem ≥ 0, usando o MESMO frete/tarifa da grade (frete por faixa de cada marketplace) */
-  const _mgEm=(x)=>{const ft=mktFreteTar(mk,d,p,x);return cMarg(p,x,ft.fr,ft.tar,reb,ads).r;};
+  const _mgEm=(x)=>{const ft=mktFreteTar(mk,d,p,x);return cMarg(p,x,ft.fr,ft.tar,reb,ads,mk).r;};
   let breakEven=0;
   if(!((mk==='meli'||mk==='mga')&&!(parseFloat(p.peso)>0))){
     let hi=Math.max(10,preco||0,(denominador>0?aj/denominador:0)*1.5);let n=0;
@@ -3860,8 +3872,8 @@ function _expLinhaMkt(p,mk,cols){
   const reb=parseFloat(d.reb)||0,ads=parseFloat(d.ads)||0;
   const tarR=preco?((preco*tar/100)-reb):0;
   const adsR=preco?(preco*ads/100):0;
-  const aj=preco?cAj(p,fr,tar,reb,ads,precoCalc):0;
-  const m=preco?cMarg(p,precoCalc,fr,tar,reb,ads):{r:'',p:''};
+  const aj=preco?cAj(p,fr,tar,reb,ads,precoCalc,mk):0;
+  const m=preco?cMarg(p,precoCalc,fr,tar,reb,ads,mk):{r:'',p:''};
   const isNacTerc=p.tipo==='Nacional'||p.tipo==='Terceiro Importado';
   const custoDisp=isNacTerc?calcCMV(p):(parseFloat(p.custo)||0);
   const obs=LS.get('lb_obs')||{};const pObs=obs[mk+'_'+p.sku]||{tags:[]};
@@ -4003,9 +4015,9 @@ function openMgDetail(sku,mk){
   // Base fiscal: Custo NF para Importados, CMV calculado para Nacionais
   const cmv=p.tipo==='Importado'?(parseFloat(p.custo)||0):calcCMV(p);
   // Custo ajustado (gerencial)
-  const aj=cAj(p,frete,tar,reb,ads,preco);
+  const aj=cAj(p,frete,tar,reb,ads,preco,mk);
   // Margem Gerencial (base: custo ajustado) — cálculo atual
-  const mGer=cMarg(p,preco,frete,tar,reb,ads);
+  const mGer=cMarg(p,preco,frete,tar,reb,ads,mk);
   // Margem Fiscal (base: CMV calculado)
   // Mesma lógica de cMarg mas substituindo aj por cmv
   const fc=getFC();
@@ -4026,6 +4038,7 @@ function openMgDetail(sku,mk){
   document.getElementById('mgd-preco').textContent=preco?fR(preco):'—';
   document.getElementById('mgd-cmv').textContent=fR(cmv);
   document.getElementById('mgd-aj').textContent=fR(aj);
+  {const cd=credDet(p,frete,tar,reb,ads,preco,mk);const el=document.getElementById('mgd-cred');if(el)el.innerHTML='Créditos descontados do custo: '+(cd.frCredita?('frete PIS/COFINS '+fR(cd.frPis)+(cd.frIcms?' + ICMS '+fR(cd.frIcms):'')):('frete não credita ('+cd.motivo+')'))+' · tarifa '+fR(cd.tar)+' · ads '+fR(cd.ads);}
   // Gerencial
   const gP=mGer.p===''?null:mGer.p,gR=mGer.r===''?null:mGer.r;
   document.getElementById('mgd-ger-p').textContent=gP!==null?pc(gP):'—';
@@ -4173,8 +4186,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.21-p15';
-const MUDANCAS_PREC=[['21/12/2026 (6)',['Base de Dados: busca também por NCM; nova ordenação "NCM (menor → maior)" (sem NCM vai para o fim); botões em grupos (Cadastro em cima, Custos embaixo) e Arquivados com contador.','Janelas de Arquivados, Excluir de vez e Versão abrem com caixa branca, como as outras.','Se o banco recusar um salvamento, aparece um aviso vermelho grande (NÃO FOI SALVO — aperte F5 e refaça) que só fecha clicando.','Ao salvar o peso de um produto, a linha do marketplace aberta recalcula na hora (sai o ⚠ sem peso).','Botão Acessos (administradores) junto de Trocar minha senha e Sair.','Menu: rodinha do mouse ou Ctrl+clique abre a página em outra aba; o F5 mantém a página aberta.']],['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.22-p16';
+const MUDANCAS_PREC=[['22/12/2026',['Configurações Fiscais: nova tabela "Créditos por marketplace" (credita frete S/N, PV mínimo, ICMS do frete, credita tarifa/ads). O crédito de ICMS do frete passa a entrar no custo ajustado; Shopee, Amazon e Magalu deixam de creditar frete; Mercado Livre só credita frete com preço a partir de R$ 79,90.','Janela de margem mostra os créditos descontados do custo.','Acessos saiu do menu lateral (fica no botão perto do seu nome).','Tela Acessos: os botões de cada usuário viraram um menu "Ações ▾" — a tela cabe sem arrastar para o lado.']],['21/12/2026 (6)',['Base de Dados: busca também por NCM; nova ordenação "NCM (menor → maior)" (sem NCM vai para o fim); botões em grupos (Cadastro em cima, Custos embaixo) e Arquivados com contador.','Janelas de Arquivados, Excluir de vez e Versão abrem com caixa branca, como as outras.','Se o banco recusar um salvamento, aparece um aviso vermelho grande (NÃO FOI SALVO — aperte F5 e refaça) que só fecha clicando.','Ao salvar o peso de um produto, a linha do marketplace aberta recalcula na hora (sai o ⚠ sem peso).','Botão Acessos (administradores) junto de Trocar minha senha e Sair.','Menu: rodinha do mouse ou Ctrl+clique abre a página em outra aba; o F5 mantém a página aberta.']],['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
@@ -4388,7 +4401,11 @@ const LBAuth = (() => {
 .lba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;font-size:12.5px}
 .lba-grid label{font-weight:400;margin:2px 0;display:flex;gap:6px;align-items:center}
 .lba-sec{margin-top:12px;padding-top:8px;border-top:1px solid #e2e8f0;font-weight:700;font-size:13px}
-.lba-abas button{margin-right:6px}`;
+.lba-abas button{margin-right:6px}
+.lba-tab td{overflow-wrap:anywhere}.lba-acoes-td{width:1%;white-space:nowrap;text-align:right}
+.lba-dd{display:none;position:fixed;z-index:100001;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.18);min-width:230px;padding:4px}
+.lba-dd.on{display:block}.lba-dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;cursor:pointer;font-size:13px;border-radius:6px;color:#0f172a}
+.lba-dd button:hover{background:#f1f5f9}`;
     document.head.appendChild(st);
   }
   function modal(html, grande) {
@@ -4680,7 +4697,7 @@ const LBAuth = (() => {
       const r = await chamar('auth-admin', { acao: 'listar' }, true);
       if (!r.ok) { corpo.textContent = r.erro; return; }
       const fmt = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-      corpo.innerHTML = `<table class="lba-tab"><thead><tr><th>Usuário</th><th>Situação</th><th>Celular (código)</th><th>Acesso</th><th>Último acesso</th><th></th></tr></thead><tbody>${r.usuarios.map(u => {
+      corpo.innerHTML = `<table class="lba-tab"><thead><tr><th>Usuário</th><th>Situação</th><th>Celular (código)</th><th>Acesso</th><th>Último acesso</th><th style="text-align:right">Ações</th></tr></thead><tbody>${r.usuarios.map(u => {
         const bloq = u.bloqueado_ate && new Date(u.bloqueado_ate) > new Date();
         const sit = [!u.ativo ? '<span class="lba-tag no">Inativo</span>' : '<span class="lba-tag ok">Ativo</span>',
           u.migrado ? '' : '<span class="lba-tag am">Ainda não entrou no login novo</span>',
@@ -4690,8 +4707,21 @@ const LBAuth = (() => {
         const venc = u.senha_trocada_em ? new Date(new Date(u.senha_trocada_em).getTime() + 365 * 864e5) : null;
         const cel = u.mfa ? '<span class="lba-tag ok">Cadastrado</span>' : '<span class="lba-tag am">Ainda não</span>';
         return `<tr><td><b>${esc(u.usuario)}</b><br><span style="color:#64748b">${esc(u.nome || '')}</span>${venc ? `<br><span style="color:#64748b;font-size:11px">senha vence ${venc.toLocaleDateString('pt-BR')}</span>` : ''}</td><td>${sit}</td><td>${cel}</td><td>${ac}</td><td>${fmt(u.ultimo_acesso)}</td>
-          <td style="white-space:nowrap"><button class="lba-btn" data-ed="${esc(u.usuario)}">Acessos</button> <button class="lba-btn" data-rs="${esc(u.usuario)}">Resetar senha</button>${u.mfa ? ` <button class="lba-btn" data-rm="${esc(u.usuario)}">Resetar código do celular</button>` : ''}${bloq ? ` <button class="lba-btn" data-db="${esc(u.usuario)}">Desbloquear</button>` : ''}</td></tr>`;
+          <td class="lba-acoes-td"><button class="lba-btn" data-mn="${esc(u.usuario)}">Ações ▾</button><div class="lba-dd" data-dd="${esc(u.usuario)}"><button data-ed="${esc(u.usuario)}">👤 Acessos (o que pode ver e editar)</button><button data-rs="${esc(u.usuario)}">🔑 Resetar senha</button>${u.mfa ? `<button data-rm="${esc(u.usuario)}">📱 Resetar código do celular</button>` : ''}${bloq ? `<button data-db="${esc(u.usuario)}">🔓 Desbloquear</button>` : ''}</div></td></tr>`;
       }).join('')}</tbody></table>`;
+      const fecharMenus = () => corpo.querySelectorAll('.lba-dd.on').forEach(d => d.classList.remove('on'));
+      corpo.querySelectorAll('[data-mn]').forEach(b => b.onclick = ev => {
+        ev.stopPropagation();
+        const dd = b.nextElementSibling;
+        const aberto = dd.classList.contains('on'); fecharMenus(); if (aberto) return;
+        dd.classList.add('on');
+        const rb = b.getBoundingClientRect(), h = dd.offsetHeight, w = dd.offsetWidth;
+        dd.style.left = Math.max(8, rb.right - w) + 'px';
+        dd.style.top = (rb.bottom + h + 8 > window.innerHeight ? Math.max(8, rb.top - h - 4) : rb.bottom + 4) + 'px';
+      });
+      corpo.querySelectorAll('.lba-dd button').forEach(x => x.addEventListener('click', fecharMenus));
+      ov.addEventListener('click', ev => { if (!ev.target.closest('.lba-dd') && !ev.target.closest('[data-mn]')) fecharMenus(); });
+      ov.querySelector('.lba-box').addEventListener('scroll', fecharMenus);
       corpo.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editar(r.usuarios.find(x => x.usuario === b.dataset.ed)));
       corpo.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => {
         if (!confirm(`Gerar uma senha temporária para ${b.dataset.rs}? A senha atual dele deixa de funcionar.`)) return;
