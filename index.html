@@ -300,6 +300,15 @@ thead th.thg-res{background:#EDE9FE;color:#5B21B6;border-color:#DDD6FE;}
 .bx-card{background:#fff;border:1px solid #ECEAE6;border-radius:14px 14px 0 0;border-bottom:0;padding:12px 16px 10px;}
 .bx-card+.card{border-top-left-radius:0;border-top-right-radius:0;}
 .bx-l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}.bx-tit{font-size:14px;margin-right:6px;}.bx-l1 input{width:210px;padding:7px 10px;}.bx-l1 select{padding:7px 8px!important;font-size:12.5px!important;min-width:120px!important;max-width:170px;}
+.fb-tt{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted,#6B6F78);margin:4px 0 8px}
+.fb-tb{border-collapse:collapse;width:100%;min-width:900px}.fb-tb th,.fb-tb td{padding:7px 9px;border-bottom:1px solid #EFEDEA;text-align:center;font-size:12.5px}.fb-tb th{font-size:10.5px;color:#6B6F78;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.fb-tb td:first-child,.fb-tb th:first-child{text-align:left}.fb-tb td small{display:block;color:#8A8D94;font-size:11px}
+.fb-tg{display:inline-flex;border:1px solid #DDE3F3;border-radius:8px;overflow:hidden;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}.fb-tg span{padding:4px 9px;color:#6B6F78;background:#fff}.fb-tg .on{background:#1D4ED8;color:#fff}.fb-tg .offr{background:#FEE2E2;color:#B91C1C}.fb-tg.lk{cursor:default;opacity:.75}
+.fb-or{display:inline-flex;align-items:center;gap:6px;font-weight:800;text-transform:none;font-size:12px;color:#1A1C22;letter-spacing:0}.fb-or i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.fb-lock{display:inline-block;background:#F5F3FF;color:#6D28D9;border:1px solid #E4DEFC;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700}
+.fb-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fb-card{border:1px solid #E6E4E0;border-radius:12px;padding:14px;background:#fff}
+.fb-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12.5px}.fb-v{font-family:ui-monospace,Menlo,monospace;border:1px solid #E6E4E0;border-radius:7px;padding:4px 8px;background:#FAFAF9;color:#44474F}
+.fb-ck{display:inline-flex;align-items:center;gap:5px;border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px;margin:3px 3px 0 0;cursor:pointer;user-select:none}.fb-ck.on{background:#FFF1F1;color:#B91C1C;border:1px solid #F7CACA}.fb-ck.off{background:#F1F0EE;color:#A3A6AD;border:1px dashed #CFCDC9}
+.fb-fx{margin-top:10px;padding-top:8px;border-top:1px dashed #E0DEDA;font-size:11.5px;color:#44474F}
 .bx-l2{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:space-between;}.bx-grp.cad{background:#EEF3FF;border-color:#D6E2FF;}.bx-grp.cus{background:#F5F3FF;border-color:#E4DEFC;}.bx-grp{display:flex;align-items:center;gap:6px;border:1px solid #ECEAE6;border-radius:10px;padding:4px 6px;background:#FAFAF9;}
 .bx-gl{font-size:10px;font-weight:700;letter-spacing:.1em;color:#A8A29E;padding:0 6px;}.bx-grp .btn{padding:5px 10px;font-size:12px;}.bx-grp .btn i{font-style:normal;color:#A8A29E;font-weight:500;font-size:11px;}
 .bx-pend{background:#FFFBEB!important;border-color:#FDE68A!important;color:#92400E!important;}.cp-w{display:inline-block;background:#FEF3C7;color:#B45309;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700;}.cp-w.on{background:#F59E0B;color:#fff;}
@@ -802,7 +811,7 @@ tr.cmv-fora-row td{background-image:repeating-linear-gradient(135deg,rgba(168,16
       <div class="screen" id="screen-fiscal">
         <div class="fc-top"><div class="pt">Configurações Fiscais</div><span id="fc-dirty" class="fc-dirty"></span><span style="flex:1"></span><button class="btn" onclick="fcDescartar()">↺ Descartar</button><button class="btn btn-p" onclick="saveFiscal()">Salvar e recalcular</button></div>
         <div class="fc-wrap">
-          <nav class="fc-idx"><a onclick="fcIr(1)"><b>1</b>ICMS de saída</a><a onclick="fcIr(2)"><b>2</b>PIS/COFINS</a><a onclick="fcIr(3)"><b>3</b>Créditos no custo</a><a onclick="fcIr(4)"><b>4</b>Frete e tarifa por marketplace</a><a onclick="fcIr(5)"><b>5</b>Faixas de margem</a><div class="fc-upd" id="fc-upd"></div></nav>
+          <nav class="fc-idx"><a onclick="fcIr(1)"><b>1</b>ICMS de saída</a><a onclick="fcIr(2)"><b>2</b>PIS/COFINS</a><a onclick="fcIr(3)"><b>3</b>Créditos no custo</a><a onclick="fcIr(4)"><b>4</b>Frete e tarifa por marketplace</a><a onclick="fcIr(5)"><b>5</b>Faixas de margem</a><a onclick="fcIr(6)"><b>6</b>Bases de cálculo</a><div class="fc-upd" id="fc-upd"></div></nav>
           <div class="fc-body">
             <section class="fc-sec" id="fc-s1"><div class="fc-sh"><span class="fc-n">1</span><b>ICMS de saída</b><small>alíquota efetiva aplicada sobre o preço de venda</small></div>
               <table class="fc-tb"><thead><tr><th>Regra</th><th>Quando se aplica</th><th class="r">Alíquota</th></tr></thead><tbody>
@@ -823,6 +832,10 @@ tr.cmv-fora-row td{background-image:repeating-linear-gradient(135deg,rgba(168,16
             <section class="fc-sec" id="fc-s5"><div class="fc-sh"><span class="fc-n">5</span><b>Faixas de margem</b><small>cores usadas nas planilhas e no Dashboard</small></div>
               <div class="fc-mg"><div class="fc-mgbar"><span style="background:#1C1917;flex:1">prejuízo</span><span style="background:#EF4444;flex:3">vermelho</span><span style="background:#F59E0B;flex:1">amarelo</span><span style="background:#22C55E;flex:3">verde</span></div>
               <div class="fc-mgin"><label>Amarelo a partir de <span class="fc-in"><input class="fx2" id="fc-mg-amarelo"><u>%</u></span></label><label>Verde a partir de <span class="fc-in"><input class="fx2" id="fc-mg-verde"><u>%</u></span></label></div></div></section>
+            <section class="fc-sec" id="fc-s6"><div class="fc-sh"><span class="fc-n">6</span><b>Bases de cálculo</b><small>o que entra no custo (CMV Contábil) e nos impostos da venda, por origem · clique para trocar</small></div>
+              <div class="fb-tt">Entrada — como forma o CMV Contábil</div><div style="overflow-x:auto"><table class="fb-tb" id="fb-ent"></table></div>
+              <div class="tmu tsm" style="padding:6px 4px 0">Frete, seguro/outras despesas e desconto valem para as próximas NFs importadas em XML.</div>
+              <div class="fb-tt" style="margin-top:18px">Saída — impostos sobre o preço de venda</div><div class="fb-cards" id="fb-sai"></div></section>
           </div>
         </div>
       </div>
@@ -831,6 +844,8 @@ tr.cmv-fora-row td{background-image:repeating-linear-gradient(135deg,rgba(168,16
 </div>
 
 <!-- MODAIS -->
+<div class="mov" id="mod-fc-conf"><div class="mod" style="max-width:520px"><div class="mt">Confirmar mudança nas bases de cálculo</div><div id="mod-fc-conf-txt"></div>
+ <div class="mf" style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="cM('mod-fc-conf')">Cancelar</button><button class="btn btn-p" onclick="fcConfirmarSalvar()">Confirmar e salvar</button></div></div></div>
 <div class="mov" id="mprod">
   <div class="mod">
     <div class="mt" id="mpt">Novo Produto</div>
@@ -1473,11 +1488,14 @@ function avisoNaoSalvo(detalhe){
 function toast(msg,type='ok'){const t=document.getElementById('toast');if(!t)return;const cor=type==='e'?'var(--red)':type==='w'?'#d97706':'var(--green)';t.textContent=msg;t.style.borderColor=cor;t.style.color=cor;t.style.display='block';clearTimeout(_toastTimer);_toastTimer=setTimeout(()=>t.style.display='none',type==='w'?7000:3000);}
 
 // CÁLCULOS
-function calcCMV(p){const fc=getFC();const c=parseFloat(p.custo)||0,st=parseFloat(p.st)||0,ipi=(parseFloat(p.ipi)||0)/100,icms=(parseFloat(p.icms)||0)/100,temST=st>0,icmsZero=icms===0,pisPct=(fc.pisEntrada||9.25)/100;if(p.tipo==='Importado')return parseFloat(c.toFixed(4));// 23/12/2026: IPI fora da base do crédito de PIS/COFINS (IN RFB 2.121/2022 · STJ Tema 1.373); com ST não credita ICMS
-const icmsUn=temST?0:c*icms;const pis=pisPct*(c-icmsUn);return parseFloat((c+c*ipi+st-icmsUn-pis).toFixed(4));}
+function calcCMV(p,fcIn){const fc=fcIn||getFC();const c=parseFloat(p.custo)||0,st=parseFloat(p.st)||0,ipi=(parseFloat(p.ipi)||0)/100,icms=(parseFloat(p.icms)||0)/100,pisPct=(fc.pisEntrada||9.25)/100;if(p.tipo==='Importado')return parseFloat(c.toFixed(4));
+/* bases de cálculo da entrada (Config. Fiscais › 6). Padrão: custo = valor + IPI + ST − ICMS(sem ST) · crédito PIS/COFINS = 9,25% × (valor − ICMS) */
+const E=basesFC(fc).ent[origK(p.tipo)];const ipiUn=c*ipi,icmsDest=st>0?0:c*icms;
+const custo=c+(E.cIpi?ipiUn:0)+(E.cSt?st:0)-(E.cIcms?icmsDest:0);const base=c+(E.bIpi?ipiUn:0)+(E.bSt?st:0)-(E.bIcms?icmsDest:0);
+return parseFloat((custo-pisPct*Math.max(0,base)).toFixed(4));}
 function credDet(p,frete,tarP,reb,adsP,preco,mk){/* Pacote 16: créditos do custo ajustado (sem mk = regra antiga: PIS/COFINS em tudo) */const fc=getFC();const fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;const c=credMkFC(fc,mk);const tarL=Math.max(0,pr*tar-rb),adsV=pr*ads;if(!c)return{frPis:fr*pisFr,frIcms:0,tar:tarL*pisTr,ads:adsV*pisAd,frCredita:true,motivo:''};const pv=parseFloat(c.pv)||0;const frOk=!!c.fr&&pr>=pv;return{frPis:frOk?fr*pisFr:0,frIcms:frOk?fr*(parseFloat(c.icms)||0)/100:0,tar:c.tar?tarL*pisTr:0,ads:c.ads?adsV*pisAd:0,frCredita:frOk,motivo:!c.fr?'este marketplace não credita frete':(!frOk?'preço abaixo do PV mínimo de '+fR(pv):'')};}
 function cAj(p,frete,tarP,reb,adsP,preco,mk){if(mk!==undefined){const cd=credDet(p,frete,tarP,reb,adsP,preco,mk);return parseFloat((calcCMV(p)-cd.frPis-cd.frIcms-cd.tar-cd.ads).toFixed(4));}const fc=getFC();const base=calcCMV(p),fr=parseFloat(frete)||0,pr=parseFloat(preco)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,pisFr=(fc.pisFrete||9.25)/100,pisTr=(fc.pisTar||9.25)/100,pisAd=(fc.pisAds||9.25)/100;return parseFloat((base-fr*pisFr-Math.max(0,pr*tar-rb)*pisTr-(pr*ads)*pisAd).toFixed(4));}
-function cMarg(p,preco,frete,tarP,reb,adsP,mk){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr,mk),icmsBase=(parseFloat(p.icms)||0),temST=(parseFloat(p.st)||0)>0,icmsSaidaPct=(temST||(p.tipo!=='Importado'&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(p.tipo==='Importado'?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(icmsBase===0?(fc.icmsNacST||9.45)/100:(fc.icmsNacSem||18.5)/100)),icmsSaida=pr*icmsSaidaPct,pisSaida=(fc.pisSaida||9.25)/100*(pr-icmsSaida),ipiSaida=p.tipo==='Importado'?(pr*(parseFloat(p.ipi)||0)/100):0,mR=pr-aj-fr-Math.max(0,pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
+function cMarg(p,preco,frete,tarP,reb,adsP,mk){const fc=getFC();if(!preco)return{r:'',p:''};const pr=parseFloat(preco)||0,fr=parseFloat(frete)||0,tar=(parseFloat(tarP)||0)/100,rb=parseFloat(reb)||0,ads=(parseFloat(adsP)||0)/100,aj=cAj(p,fr,tarP,rb,adsP,pr,mk),_sf=saiFiscal(p,pr,fr,Math.max(0,pr*tar-rb),fc),icmsSaida=_sf.icms,pisSaida=_sf.pis,ipiSaida=_sf.ipi,mR=pr-aj-fr-Math.max(0,pr*tar-rb)-(pr*ads)-pisSaida-icmsSaida-ipiSaida;return{r:parseFloat(mR.toFixed(2)),p:parseFloat(pr>0?(mR/pr*100):0).toFixed(2)*1};}
 
 // === MARGEM DE CONTRIBUIÇÃO — cálculo centralizado p/ persistência (mesma fórmula da tela) ===
 // Roteamento de frete/tarifa por canal (usado na tela e na persistência — fonte única, sem duplicar fórmula)
@@ -1549,7 +1567,15 @@ async function recalcMcTodosManual(){
 let CU=null;
 const PL={admin:'Administrador',meli:'Resp. Mercado Livre',shp:'Resp. Shopee',amz:'Resp. Amazon',tkt:'Resp. TikTok',mga:'Resp. Magalu'};
 const FC_DEFAULT={icmsImp12:15.5,icmsImp18:18.5,icmsNacST:9.5,icmsNacSem:18.5,pisSaida:9.25,pisFrete:9.25,pisTar:9.25,pisAds:9.25,icmsFrete:12,precoFrete:78.99,pisEntrada:9.25,tktFaixas:[{limiar:50,tar:10,frete:4},{limiar:999999,tar:6,frete:6}],mgaFrete:5,mgaFreteFixo:5,mgaTar:9.9,mgAmarelo:15,mgVerde:18,shpFaixas:[{ate:79.99,frete:4,tar:20},{ate:99.99,frete:16,tar:14},{ate:199.99,frete:20,tar:14},{ate:999999,frete:26,tar:14}]};
-function getFC(){return Object.assign({},FC_DEFAULT,LS.get('lb_fiscal')||{});}
+function getFC(){return Object.assign({},FC_DEFAULT,window._fcTmp||LS.get('lb_fiscal')||{});}
+/* 23/12/2026: bases de cálculo editáveis (Config. Fiscais › 6) */
+const BASES_DEF={ent:{ter:{cIpi:1,cSt:1,cIcms:1,bIpi:0,bSt:0,bIcms:1,frete:0,outras:0,desc:0},nac:{cIpi:1,cSt:1,cIcms:1,bIpi:0,bSt:0,bIcms:1,frete:0,outras:0,desc:0}},
+ sai:{imp:{ipiVenda:1,dIcms:1,dIpi:0,dFrete:0,dTar:0},ter:{ipiVenda:0,dIcms:1,dIpi:0,dFrete:0,dTar:0},nac:{ipiVenda:0,dIcms:1,dIpi:0,dFrete:0,dTar:0}}};
+function basesFC(fc){fc=fc||getFC();const b=fc.bases||{};const o=JSON.parse(JSON.stringify(BASES_DEF));['ent','sai'].forEach(g=>Object.keys(o[g]).forEach(k=>Object.assign(o[g][k],((b[g]||{})[k])||{})));return o;}
+function origK(tipo){return tipo==='Importado'?'imp':(tipo==='Nacional'?'nac':'ter');}
+function icmsSaidaPctDe(p,fc){const ib=parseFloat(p.icms)||0,temST=(parseFloat(p.st)||0)>0;return ((temST||(p.tipo!=='Importado'&&ib===0))?(fc.icmsNacST||9.45):(p.tipo==='Importado'?(ib===12?(fc.icmsImp12||15.5):(fc.icmsImp18||18.5)):(fc.icmsNacSem||18.5)))/100;}
+function saiFiscal(p,pr,fr,tarLiq,fcIn){const fc=fcIn||getFC();const S=basesFC(fc).sai[origK(p.tipo)];pr=parseFloat(pr)||0;const icmsPct=icmsSaidaPctDe(p,fc);const icms=pr*icmsPct;const ipi=S.ipiVenda?pr*(parseFloat(p.ipi)||0)/100:0;
+ const base=Math.max(0,pr-(S.dIcms?icms:0)-(S.dIpi&&S.ipiVenda?ipi:0)-(S.dFrete?(parseFloat(fr)||0):0)-(S.dTar?(parseFloat(tarLiq)||0):0));return{k:origK(p.tipo),icmsPct,icms,ipi,pis:(fc.pisSaida||9.25)/100*base,base};}
 /* Pacote 16 (22/12/2026): créditos por marketplace com as regras de hoje (2026) — mesmo modelo da tabela de 2027, sem ISS */
 const CRED_MK_DEFAULT={meli:{fr:true,pv:79.9,icms:12,tar:true,ads:true},tkt:{fr:true,pv:0,icms:12,tar:true,ads:true},shp:{fr:false,pv:0,icms:12,tar:true,ads:true},amz:{fr:false,pv:0,icms:12,tar:true,ads:true},mga:{fr:false,pv:0,icms:12,tar:true,ads:true}};
 const CRED_MK_NOMES=[['meli','Mercado Livre'],['tkt','TikTok Shop'],['shp','Shopee'],['amz','Amazon'],['mga','Magalu']];
@@ -1649,11 +1675,36 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closes
 function fcPintarDirty(){const el=document.getElementById('fc-dirty');if(el)el.innerHTML=_fcDirty?'● alterações não salvas':'';}
 function fcIr(n){const el=document.getElementById('fc-s'+n);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 function fcDescartar(){if(_fcDirty&&!confirm('Descartar as alterações não salvas?'))return;initFiscal();toast('Alterações descartadas');}
+let _fcB=null;
+function fbTg(on,path,a,b,neg,lock){return `<span class="fb-tg${lock?' lk':''}" ${lock?'':`onclick="fbTog('${path}')"`}><span class="${on?'on':''}">${a||'Sim'}</span><span class="${on?'':(neg?'offr':'on')}">${b||'Não'}</span></span>`;}
+function fbGet(path){const [g,k,f]=path.split('.');return _fcB[g][k][f];}
+function fbTog(path){const [g,k,f]=path.split('.');_fcB[g][k][f]=_fcB[g][k][f]?0:1;_fcDirty++;fcPintarDirty();fcBasesRender();}
+const FB_OR={imp:['Importado','#1D4ED8'],ter:['Terceiro Importado','#7C3AED'],nac:['Adquirido Brasil','#059669']};
+function fbOr(k){return `<span class="fb-or"><i style="background:${FB_OR[k][1]}"></i>${FB_OR[k][0]}</span>`;}
+function fcBasesRender(){if(!_fcB)return;const te=document.getElementById('fb-ent'),ts=document.getElementById('fb-sai');if(!te||!ts)return;
+ const v=id=>{const e=document.getElementById(id);return e&&e.value!==''?e.value:'—';};
+ const E=[['Valor do produto na NF','+ soma',null,null],['IPI','+ soma','cIpi','bIpi'],['ST (ICMS-ST)','+ soma','cSt','bSt'],['ICMS próprio','− credita (quando não tem ST)','cIcms','bIcms'],['Frete na NF','+ soma (NF em XML)','frete',null],['Seguro e outras despesas na NF','+ soma (NF em XML)','outras',null],['Desconto na NF','− desconta (NF em XML)','desc',null]];
+ let h=`<tr><th style="width:26%">Item da NF</th><th>${fbOr('imp')}</th><th colspan="2">${fbOr('ter')}</th><th colspan="2">${fbOr('nac')}</th></tr><tr><th></th><th></th><th>Soma/desconta no custo</th><th>Entra na base PIS/COFINS</th><th>Soma/desconta no custo</th><th>Entra na base PIS/COFINS</th></tr>`;
+ E.forEach((r,i)=>{h+=`<tr><td><b>${r[0]}</b><small>${r[1]}</small></td>`+(i===0?`<td rowspan="${E.length}"><span class="fb-lock">🔒 vem do contêiner (Hub de Importação)</span></td>`:'');
+  ['ter','nac'].forEach(k=>{const c=r[2]?fbTg(fbGet('ent.'+k+'.'+r[2]),'ent.'+k+'.'+r[2]):fbTg(1,'',0,0,0,1);
+   let b;if(i===0)b=fbTg(1,'',0,0,0,1);else if(!r[3])b='<span class="tmu tsm">segue o valor do produto</span>';else if(r[3]==='bIcms'){const on=fbGet('ent.'+k+'.bIcms');b=`<span class="fb-tg" onclick="fbTog('ent.${k}.bIcms')"><span class="${on?'':'on'}">Inclui</span><span class="${on?'on':''}">Exclui</span></span>`;}else b=fbTg(fbGet('ent.'+k+'.'+r[3]),'ent.'+k+'.'+r[3],'Sim','Não',1);
+   h+=`<td>${c}</td><td>${b}</td>`;});h+='</tr>';});
+ h+=`<tr><td><b>Alíquota do crédito PIS/COFINS</b><small>campo da seção 2</small></td><td></td><td colspan="2"><b>${v('fc-pis-unico')}%</b></td><td colspan="2"><b>${v('fc-pis-unico')}%</b></td></tr>`;
+ te.innerHTML=h;
+ const al={imp:[['ICMS 18',v('fc-icms-imp-18')],['ICMS 12',v('fc-icms-imp-12')]],ter:[['ICMS sem ST',v('fc-icms-nac-sem')],['ICMS com ST',v('fc-icms-nac-st')]],nac:[['ICMS sem ST',v('fc-icms-nac-sem')],['ICMS com ST',v('fc-icms-nac-st')]]};
+ ts.innerHTML=['imp','ter','nac'].map(k=>{const S=_fcB.sai[k];const ck=(f,t)=>`<span class="fb-ck ${S[f]?'on':'off'}" onclick="fbTog('sai.${k}.${f}')">${S[f]?'☑':'☐'} ${t}</span>`;
+  const desc=[S.dIcms?'ICMS de saída':null,(S.ipiVenda&&S.dIpi)?'IPI':null,S.dFrete?'frete':null,S.dTar?'tarifa':null].filter(Boolean);
+  return `<div class="fb-card"><div style="margin-bottom:10px">${fbOr(k)}</div><div class="fb-tt">Alíquotas na venda</div>`+al[k].map(a=>`<div class="fb-row"><span>${a[0]}</span><span class="fb-v">${a[1]} %</span></div>`).join('')+
+   `<div class="fb-row"><span>PIS/COFINS</span><span class="fb-v">${v('fc-pis-unico')} %</span></div><div class="fb-row"><span>IPI na venda</span>${fbTg(S.ipiVenda,'sai.'+k+'.ipiVenda')}</div>`+
+   `<div class="fb-tt" style="margin-top:12px">Base do PIS/COFINS = preço de venda</div><div>${ck('dIcms','ICMS de saída')}${S.ipiVenda?ck('dIpi','IPI'):''}${ck('dFrete','Frete')}${ck('dTar','Tarifa')}</div><div class="tmu tsm" style="margin-top:6px">☑ = desconta da base · alíquotas editadas nas seções 1 e 2</div>`+
+   `<div class="fb-fx">PIS/COFINS = ${v('fc-pis-unico')}% × (preço${desc.map(d=>' − '+d).join('')})</div></div>`;}).join('');}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&(t.closest('#fc-s1')||t.closest('#fc-s2')))fcBasesRender();},true);
 function initFiscal(){
-  const fc=getFC();const s=id=>document.getElementById(id);const put=(id,v)=>{const e=s(id);if(e)e.value=fnBR(v);};
+  const fc=getFC();_fcB=basesFC(fc);const s=id=>document.getElementById(id);const put=(id,v)=>{const e=s(id);if(e)e.value=fnBR(v);};
   put('fc-icms-imp-12',fc.icmsImp12);put('fc-icms-imp-18',fc.icmsImp18);put('fc-icms-nac-st',fc.icmsNacST);put('fc-icms-nac-sem',fc.icmsNacSem);
   put('fc-pis-unico',fc.pisSaida!=null?fc.pisSaida:9.25);
   put('fc-mg-amarelo',fc.mgAmarelo);put('fc-mg-verde',fc.mgVerde);
+  setTimeout(fcBasesRender,0);
   renderCredMk(fc);
   _shpFaixas=JSON.parse(JSON.stringify((fc.shpFaixas&&fc.shpFaixas.length)?fc.shpFaixas:FC_DEFAULT.shpFaixas));
   _tktFaixas=JSON.parse(JSON.stringify((fc.tktFaixas&&fc.tktFaixas.length)?fc.tktFaixas:FC_DEFAULT.tktFaixas));
@@ -1717,9 +1768,34 @@ function renderShpFaixas(faixas){_shpFaixas=faixas?JSON.parse(JSON.stringify(fai
 function addShpFaixa(){_shpFaixas.push({ate:999999,frete:0,tar:0});renderShpFaixas(_shpFaixas);}
 async function saveFiscal(){const g=id=>parseBR((document.getElementById(id)||{}).value);const pis=g('fc-pis-unico');const ant=getFC();
  const mga=_mgaFaixas&&_mgaFaixas.length?_mgaFaixas:[{ate:999999,frete:ant.mgaFreteFixo||5,tar:ant.mgaTar||9.9}];
- const fc=Object.assign({},ant,{icmsImp12:g('fc-icms-imp-12'),icmsImp18:g('fc-icms-imp-18'),icmsNacST:g('fc-icms-nac-st'),icmsNacSem:g('fc-icms-nac-sem'),pisSaida:pis,pisFrete:pis,pisTar:pis,pisAds:pis,pisEntrada:pis,credMk:lerCredMk(),tktFaixas:_tktFaixas,mgaFaixas:mga,mgaFreteFixo:mga[0].frete,mgaTar:mga[0].tar,mgAmarelo:g('fc-mg-amarelo'),mgVerde:g('fc-mg-verde'),shpFaixas:_shpFaixas,atualizadoEm:new Date().toISOString(),atualizadoPor:(CU&&CU.user)||null});
+ const fc=Object.assign({},ant,{icmsImp12:g('fc-icms-imp-12'),icmsImp18:g('fc-icms-imp-18'),icmsNacST:g('fc-icms-nac-st'),icmsNacSem:g('fc-icms-nac-sem'),pisSaida:pis,pisFrete:pis,pisTar:pis,pisAds:pis,pisEntrada:pis,credMk:lerCredMk(),tktFaixas:_tktFaixas,mgaFaixas:mga,mgaFreteFixo:mga[0].frete,mgaTar:mga[0].tar,mgAmarelo:g('fc-mg-amarelo'),mgVerde:g('fc-mg-verde'),shpFaixas:_shpFaixas,bases:_fcB?JSON.parse(JSON.stringify(_fcB)):basesFC(ant),atualizadoEm:new Date().toISOString(),atualizadoPor:(CU&&CU.user)||null});
  if(!(fc.mgVerde>fc.mgAmarelo)){toast('O verde precisa começar acima do amarelo','e');return;}
- LS.set('lb_fiscal',fc);_fcDirty=0;fcPintarDirty();toast('Configurações fiscais salvas! Recalculando margens...');const n=await recalcMcTodos();toast('Margens recalculadas em '+n+' item(ns)!');refreshTelaAtual();initFiscal();}
+ const entMudou=JSON.stringify(basesFC(ant).ent)!==JSON.stringify(basesFC(fc).ent)||(ant.pisEntrada||9.25)!==(fc.pisEntrada||9.25);
+ const basesMudou=entMudou||JSON.stringify(basesFC(ant).sai)!==JSON.stringify(basesFC(fc).sai);
+ if(basesMudou&&!window._fcConfirmado){fcConfirmarImpacto(ant,fc,entMudou);return;}
+ window._fcConfirmado=false;
+ LS.set('lb_fiscal',fc);_fcDirty=0;fcPintarDirty();toast('Configurações fiscais salvas! Recalculando margens...');const n=await recalcMcTodos();toast('Margens recalculadas em '+n+' item(ns)!');
+ if(entMudou){try{const nc=await fcRecalcCmvNac(fc);toast('CMV Contábil recalculado em '+nc+' SKU(s) e lançado no Histórico');}catch(e){console.error('cmv nac',e);toast('⚠ Margens salvas, mas o CMV Contábil gravado NÃO foi recalculado: '+((e&&e.message)||e),'e');}}
+ refreshTelaAtual();initFiscal();}
+function fcImpacto(ant,novo){const ps=LS.get('lb_p')||[],lbm=LS.get('lb_m')||{};const pm={};ps.forEach(p=>{if(p.ativo!==false&&!p.arquivado)pm[p.sku]=p;});
+ const calc=fc=>{window._fcTmp=fc;const o={};try{Object.keys(lbm).forEach(key=>{const i=key.indexOf('_');const mk=key.slice(0,i),sku=key.slice(i+1);const p=pm[sku];const d=lbm[key]||{};const pr=parseFloat(d.preco)||0;if(!p||!(pr>0))return;try{const ft=mktFreteTar(mk,d,p,pr);const m=cMarg(p,pr,ft.fr,ft.tar,parseFloat(d.reb)||0,parseFloat(d.ads)||0,mk);if(m&&m.p!==''&&!isNaN(m.p))o[key]=m.p;}catch(e){}});}finally{window._fcTmp=null;}return o;};
+ const A=calc(ant),N=calc(novo);const ks=Object.keys(A).filter(k=>k in N);const mud=ks.filter(k=>Math.abs(A[k]-N[k])>0.005);const med=o=>ks.length?ks.reduce((s,k)=>s+o[k],0)/ks.length:0;
+ let cmv=0;Object.values(pm).forEach(p=>{if(p.tipo!=='Importado'&&Math.abs(calcCMV(p,ant)-calcCMV(p,novo))>0.00005)cmv++;});
+ return{n:mud.length,tot:ks.length,mA:med(A),mN:med(N),cmv};}
+function fcConfirmarImpacto(ant,fc,entMudou){const r=fcImpacto(ant,fc);const el=document.getElementById('mod-fc-conf-txt');
+ el.innerHTML=`<div style="font-size:14px;line-height:1.6"><b>${r.n}</b> de ${r.tot} anúncios mudam de margem.<br>Margem média: <b>${fnBR(r.mA)}%</b> → <b>${fnBR(r.mN)}%</b></div>`+
+  (entMudou?`<div class="tmu tsm" style="margin-top:10px">A entrada mudou: o CMV Contábil de <b>${r.cmv}</b> produto(s) ativo(s) muda. O CMV gravado dos nacionais/terceiros será recalculado (com cópia antes) e lançado no Histórico de cada SKU.</div>`:'');
+ document.getElementById('mod-fc-conf').classList.add('open');}
+async function fcConfirmarSalvar(){cM('mod-fc-conf');window._fcConfirmado=true;await saveFiscal();}
+async function fcRecalcCmvNac(fcNovo){const quem=(CU&&CU.user)||null,agora=new Date().toISOString();
+ const r=await SB.from('cmv_nacionais').select('*');if(r.error)throw r.error;const rows=r.data||[];
+ {const c=await SB.from('cmv_nacionais_copias').insert({motivo:'Bases de cálculo alteradas na Config. Fiscais',copiado_por:quem,dados:rows});if(c.error)throw c.error;}
+ const ps=LS.get('lb_p')||[];const pm={};ps.forEach(p=>pm[p.sku]=p);const mud=[];
+ rows.forEach(x=>{const p=pm[x.sku];const tipo=p&&p.tipo!=='Importado'?p.tipo:'Terceiro Importado';const novo=calcCMV({tipo,custo:x.custo,st:x.st,ipi:x.ipi,icms:x.icms},fcNovo);const antV=parseFloat(x.cmv_contabil)||0;if(Math.abs(antV-novo)>0.00005)mud.push({x,novo,antV,p});});
+ const up=mud.map(m=>Object.assign({},m.x,{cmv_contabil:m.novo,atualizado_em:agora,atualizado_por:(quem||'')+' (bases de cálculo)'}));
+ for(let i=0;i<up.length;i+=50){const{error}=await SB.from('cmv_nacionais').upsert(up.slice(i,i+50),{onConflict:'sku'});if(error)throw error;}
+ const h=LS.get('lb_h')||[];mud.forEach(m=>{if(!m.p||m.p.tipo==='Importado')return;const v=m.antV>0?((m.novo-m.antV)/m.antV*100):0;h.push({id:Date.now()+Math.random(),data:td(),em:agora,origem:'Ajuste de regra: bases de cálculo',sku:m.x.sku,nome:m.p.nome||m.x.sku,tipo:m.p.tipo,campo:'CMV Contábil',ant:m.antV,novo:m.novo,var:m.antV>0?((v>=0?'+':'')+v.toFixed(2)+'%'):'—',user:quem||'—'});});
+ LS.set('lb_h',h);return mud.length;}
 function refreshTelaAtual(){
   const ativa=document.querySelector('.screen.active');
   if(!ativa)return;
@@ -2336,8 +2412,8 @@ function cRap(){
   if(!preco||!rapV('rc')){out.innerHTML='<div class="rap-vazio">Digite o <b>custo</b> e o <b>preço de venda</b> para ver a margem.</div>';rapSugestoes();return;}
   const c=rapCalc(preco),r=c.r,p=c.p;
   const fcx=getFC();const icmsBase=_rap.icms,temST=p.st>0;
-  const icmsPct=(temST||(p.tipo!=='Importado'&&icmsBase===0))?(fcx.icmsNacST||9.45):(p.tipo==='Importado'?(icmsBase===12?(fcx.icmsImp12||15.5):(fcx.icmsImp18||18.5)):(fcx.icmsNacSem||18.5));
-  const icmsR=preco*icmsPct/100,pisR=(fcx.pisSaida||9.25)/100*(preco-icmsR),ipiR=p.tipo==='Importado'?preco*p.ipi/100:0;
+  const _sfr=saiFiscal(p,preco,c.ft.fr,Math.max(0,preco*c.ft.tar/100-c.reb),fcx);const icmsPct=_sfr.icmsPct*100;
+  const icmsR=_sfr.icms,pisR=_sfr.pis,ipiR=_sfr.ipi;
   const aj=cAj(p,c.ft.fr,c.ft.tar,c.reb,c.ads,preco,mk);const tarR=Math.max(0,preco*c.ft.tar/100-c.reb),adsR=preco*c.ads/100;
   const cor=r.p<0?'#1C1917':r.p<amar?'#DC2626':r.p<verde?'#D97706':'#15803D';
   const pos=Math.max(2,Math.min(98,50+r.p*1.6)),pA=50+amar*1.6,pV=50+verde*1.6;
@@ -2405,9 +2481,9 @@ function openDet(sku,mk){
   const custoAnt=hist.length>0?fR(parseFloat(hist[0].ant)||0):fR(parseFloat(p.custo)||0);
   const fc3=getFC();
   const icmsBaseD=(parseFloat(p.icms)||0);
-  const temST3=(parseFloat(p.st)||0)>0,isImp3=p.tipo==='Importado';const icmsSaidaPct=(temST3||(!isImp3&&icmsBaseD===0))?(fc3.icmsNacST||9.45)/100:(isImp3?(icmsBaseD===12?(fc3.icmsImp12||15.5)/100:(fc3.icmsImp18||18.5)/100):(fc3.icmsNacSem||18.5)/100);
-  const ipiPct=p.tipo==='Importado'?(parseFloat(p.ipi)||0)/100:0;
-  const pisSaidaPct=(fc3.pisSaida||9.25)/100*(1-icmsSaidaPct);
+  const _sf3=saiFiscal(p,100,0,0,fc3);const icmsSaidaPct=_sf3.icms/100;
+  const ipiPct=_sf3.ipi/100;
+  const pisSaidaPct=_sf3.pis/100;
   const denominador=1-icmsSaidaPct-ipiPct-(tar/100)-(ads/100)-pisSaidaPct;
   /* PRC-05: preço mínimo = menor preço com margem ≥ 0, usando o MESMO frete/tarifa da grade (frete por faixa de cada marketplace) */
   const _mgEm=(x)=>{const ft=mktFreteTar(mk,d,p,x);return cMarg(p,x,ft.fr,ft.tar,reb,ads,mk).r;};
@@ -3360,7 +3436,8 @@ function nfParseXml(txt){
     const icms=imp?imp.getElementsByTagName('ICMS')[0]:null,ipi=imp?imp.getElementsByTagName('IPI')[0]:null;
     const qtd=parseFloat(T(pr,'qCom'))||0,unit=parseFloat(T(pr,'vUnCom'))||0,total=parseFloat(T(pr,'vProd'))||0;
     const st=parseFloat(T(icms,'vICMSST')||T(icms,'vICMSSTRet'))||0;const orig=T(icms,'orig');
-    nf.itens.push({cod:T(pr,'cProd'),desc:T(pr,'xProd'),ncm:_ncmFmt(T(pr,'NCM')),cst:T(icms,'CST')||T(icms,'CSOSN'),origem:orig||null,cfop:T(pr,'CFOP'),un:T(pr,'uCom'),qtd,unit,total,stTotal:st,stUn:qtd>0?_r4(st/qtd):0,ipiPct:ipi&&T(ipi,'pIPI')!==''?parseFloat(T(ipi,'pIPI')):null,icmsPct:icms&&T(icms,'pICMS')!==''?parseFloat(T(icms,'pICMS')):null,vIpi:ipi&&T(ipi,'vIPI')!==''?parseFloat(T(ipi,'vIPI')):null});
+    const vFr=parseFloat(T(pr,'vFrete'))||0,vSg=parseFloat(T(pr,'vSeg'))||0,vDs=parseFloat(T(pr,'vDesc'))||0,vOt=parseFloat(T(pr,'vOutro'))||0;
+    nf.itens.push({vFrete:vFr,vSeg:vSg,vDesc:vDs,vOutro:vOt,cod:T(pr,'cProd'),desc:T(pr,'xProd'),ncm:_ncmFmt(T(pr,'NCM')),cst:T(icms,'CST')||T(icms,'CSOSN'),origem:orig||null,cfop:T(pr,'CFOP'),un:T(pr,'uCom'),qtd,unit,total,stTotal:st,stUn:qtd>0?_r4(st/qtd):0,ipiPct:ipi&&T(ipi,'pIPI')!==''?parseFloat(T(ipi,'pIPI')):null,icmsPct:icms&&T(icms,'pICMS')!==''?parseFloat(T(icms,'pICMS')):null,vIpi:ipi&&T(ipi,'vIPI')!==''?parseFloat(T(ipi,'vIPI')):null});
   });
   const vp=parseFloat(T(inf.getElementsByTagName('ICMSTot')[0],'vProd'));nf.totalProdutos=isNaN(vp)?_r2(nf.itens.reduce((s,i)=>s+i.total,0)):vp;
   nf.somaConfere=Math.abs(_r2(nf.itens.reduce((s,i)=>s+i.total,0))-nf.totalProdutos)<=0.02;
@@ -3881,6 +3958,8 @@ async function nfArquivoEscolhido(inp){
   try{const nf=await nfLerArquivo(f);await nfPrepararMapa(nf,f.name);st.textContent='';}
   catch(e){console.error(e);st.innerHTML='<span style="color:var(--red);">⚠️ '+_esc((e&&e.message)||e)+'</span>';}
 }
+/* bases de cálculo: frete / seguro e outras despesas / desconto da NF (só XML) entram no valor unitário, se ligados na Config. Fiscais › 6 */
+function nfAjusteUn(it,tipo){if(!tipo||tipo==='Importado'||!(it.qtd>0))return 0;const E=basesFC().ent[origK(tipo)];const a=(E.frete?(it.vFrete||0):0)+(E.outras?((it.vSeg||0)+(it.vOutro||0)):0)-(E.desc?(it.vDesc||0):0);return a?a/it.qtd:0;}
 function nfResolverSku(it,vinc,ps){
   if(vinc[it.cod])return{alvo:vinc[it.cod],origem:'vinculo'};
   const ex=ps.find(p=>(p.sku||'').toLowerCase()===String(it.cod).toLowerCase());if(ex)return{alvo:ex.sku,origem:'exato'};
@@ -3895,7 +3974,8 @@ async function nfPrepararMapa(nf,arquivo){
   const vinc={};{const r=await SB.from('nf_sku_vinculos').select('cod_fornecedor,sku_precificacao').eq('cnpj_emitente',cnpj);if(r.error)throw r.error;(r.data||[]).forEach(v=>{vinc[v.cod_fornecedor]=v.sku_precificacao;});}
   const ps=LS.get('lb_p')||[];
   const linhas=nf.itens.map((it,i)=>{const r=nfResolverSku(it,vinc,ps);
-    return{i,cod:it.cod,desc:it.desc,skuOrigem:it.cod,ncm:it.ncm,tipoSug:_origemTipo(it.origem),tipoNovo:null,qtd:it.qtd,custoOrig:_r2(it.unit),stUn:it.stUn,ipi:it.ipiPct,icms:it.icmsPct,alvo:r.alvo,origem:r.origem,est:0,estFonte:null,ignorar:false,atualizarNcm:false,criado:false};});
+    const _adj=nfAjusteUn(it,((ps.find(p=>p.sku===r.alvo)||{}).tipo)||_origemTipo(it.origem));
+    return{i,cod:it.cod,desc:it.desc,skuOrigem:it.cod,ncm:it.ncm,tipoSug:_origemTipo(it.origem),tipoNovo:null,qtd:it.qtd,custoOrig:_adj?_r4(it.unit+_adj):_r2(it.unit),ajNf:_adj||0,stUn:it.stUn,ipi:it.ipiPct,icms:it.icmsPct,alvo:r.alvo,origem:r.origem,est:0,estFonte:null,ignorar:false,atualizarNcm:false,criado:false};});
   const alvos=[...new Set(linhas.filter(L=>L.alvo).map(L=>L.alvo))];
   const prods=await prodsFrescos(alvos),ledger=await cuLerLedger(alvos);
   linhas.forEach(L=>{if(L.alvo&&prods[L.alvo])L.tipoNovo=prods[L.alvo].tipo;});
@@ -4547,10 +4627,10 @@ function openMgDetail(sku,mk){
   // Mesma lógica de cMarg mas substituindo aj por cmv
   const fc=getFC();
   const icmsBase=parseFloat(p.icms)||0;
-  const temST2=(parseFloat(p.st)||0)>0,isImp2=p.tipo==='Importado';const icmsSaidaPct=(temST2||(!isImp2&&icmsBase===0))?(fc.icmsNacST||9.45)/100:(isImp2?(icmsBase===12?(fc.icmsImp12||15.5)/100:(fc.icmsImp18||18.5)/100):(fc.icmsNacSem||18.5)/100);
-  const icmsSaida=preco*icmsSaidaPct;
-  const pisSaida=(fc.pisSaida||9.25)/100*(preco-icmsSaida);
-  const ipiSaida=p.tipo==='Importado'?(preco*(parseFloat(p.ipi)||0)/100):0;// Terceiro Importado e Nacional = sem IPI saída
+  const _sf2=saiFiscal(p,preco,frete,Math.max(0,preco*tar/100-reb),fc);const icmsSaidaPct=_sf2.icmsPct;
+  const icmsSaida=_sf2.icms;
+  const pisSaida=_sf2.pis;
+  const ipiSaida=_sf2.ipi;
   const mFisR=preco-cmv-frete-(preco*tar/100-reb)-(preco*ads/100)-pisSaida-icmsSaida-ipiSaida;
   const mFisP=preco>0?(mFisR/preco*100):0;
   // Cor gerencial
