@@ -384,7 +384,47 @@ thead th.thg-res{background:#EDE9FE;color:#5B21B6;border-color:#DDD6FE;}
 .fc-mg{padding:16px 18px;}.fc-mgbar{display:flex;height:26px;border-radius:8px;overflow:hidden;font-size:11px;font-weight:700;color:#fff;}.fc-mgbar span{display:grid;place-items:center;}
 .fc-mgin{display:flex;gap:24px;margin-top:12px;font-size:13px;}.fc-mgin label{display:flex;align-items:center;gap:8px;}
 
-.cu-dec td{vertical-align:middle;}.cu-dd{display:inline-block;width:16px;height:16px;border-radius:50%;}
+.cu-dec td{vertical-align:middle;}
+/* card Editar produto (30/12/2026) */
+.mod.mp-mod{width:1040px;max-width:96vw;padding:0;overflow:hidden;display:flex;flex-direction:column;}
+.mp-hd{background:linear-gradient(110deg,#16181D 0%,#1E2A5A 60%,#1D4ED8 130%);color:#fff;padding:20px 24px;display:flex;align-items:center;gap:18px;flex-shrink:0;}
+.mp-sq{min-width:96px;height:62px;padding:0 10px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:220px;}
+.mp-sq span{font-size:9.5px;color:#C7CEEA;font-weight:700;letter-spacing:.08em;}.mp-sq b{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.mp-hc{flex:1;min-width:0;}.mp-hl{font-size:10.5px!important;color:#C7CEEA!important;font-weight:700!important;letter-spacing:.07em;text-transform:uppercase;margin:0!important;}
+.mp-hn{font-size:22px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mp-hp{margin-top:7px;display:flex;gap:7px;flex-wrap:wrap;}.mp-hp span{display:inline-block;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:700;}
+.mp-pt{background:#93C5FD;color:#0B2A6B;}.mp-pt.T{background:#A78BFA;color:#1E1048;}.mp-pt.N{background:#6EE7B7;color:#053B2A;}
+.mp-pg{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);}
+.mp-hr{text-align:right;display:grid;gap:6px;}.mp-hr span{font-size:10.5px;color:#C7CEEA;font-weight:700;letter-spacing:.06em;margin-right:8px;}.mp-hr b{font-size:14px;}
+.mp-body{display:grid;grid-template-columns:1fr 280px;overflow-y:auto;}
+.mp-main{padding:18px 22px;}.mp-side{background:#F7F8FC;border-left:1px solid var(--border);padding:18px;}
+.mp-ffb{display:inline-flex;align-items:center;gap:6px;border:1px solid #C9D8FB;background:#EEF3FF;color:#1D4ED8;border-radius:9px;padding:8px 11px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:var(--font);white-space:nowrap;}
+.mp-ffs{border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;}.mp-ffs.g{background:#ECFDF3;color:#047857;}.mp-ffs.y{background:#FFF7E6;color:#B45309;}.mp-ffs.r{background:#FEE2E2;color:#B91C1C;}.mp-ffs.x{background:#F1F0EE;color:#8A8D94;}
+.mp-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.mp-tl{border:1px solid var(--border);border-radius:14px;padding:11px;background:#fff;}.mp-tl.cr{background:#F2FBF6;}.mp-tl.ad{background:#F5F8FF;}
+.mp-tt{font-weight:700;color:#44474F;font-size:12px;}
+.mp-in{display:flex;align-items:center;border:1px solid #DEDCD8;border-radius:9px;background:#fff;margin:8px 0;padding:0 8px;}.mp-in input{border:0!important;outline:0;width:100%;padding:7px 2px!important;font-size:13px;background:transparent;box-shadow:none!important;}.mp-in u{text-decoration:none;color:#A3A6AD;font-size:11px;}
+.mp-in input:disabled{color:#A3A6AD;}
+.mp-ro{padding:8px 0;margin:8px 0;font-weight:700;color:#44474F;}
+.mp-ef{font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;}.mp-tl.cr .mp-ef{color:#047857;}.mp-tl.ad .mp-ef{color:#1D4ED8;}.mp-ef.z{color:#A3A6AD!important;}
+.mp-bar{margin-top:10px;display:flex;height:10px;border-radius:6px;overflow:hidden;background:#F1F0EE;}.mp-bar i{display:block;height:10px;}
+.mp-cmv{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px;}.mp-cmv span{color:#6B6F78;font-weight:600;font-size:12px;}.mp-cmv b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;}
+.mp-vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}.mp-vh a{color:#1D4ED8;font-weight:700;font-size:12px;cursor:pointer;}
+.mp-sw{display:flex;justify-content:space-between;align-items:center;padding:7px 0;cursor:pointer;}.mp-sw span{display:flex;align-items:center;gap:8px;font-weight:600;}.mp-sw i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+.mp-sw input{position:absolute;opacity:0;pointer-events:none;}.mp-sw b{width:34px;height:20px;border-radius:20px;background:#D9D7D3;position:relative;transition:.15s;}.mp-sw b:after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s;}
+.mp-sw input:checked+b{background:#1D4ED8;}.mp-sw input:checked+b:after{left:17px;}
+.mp-ft{padding:14px 22px;margin:0;background:#FAFAF9;border-top:1px solid var(--border);flex-shrink:0;}
+/* ficha fiscal */
+.ff-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;}.ff-b{border:1px solid var(--border);border-radius:12px;padding:12px 14px;}.ff-b h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#6B6F78;margin:0 0 8px;}
+.ff-r{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;padding:4px 0;font-size:12.5px;}.ff-r>span{color:#6B6F78;}.ff-r input,.ff-r select{width:100%;padding:6px 8px;font-size:12.5px;}
+.ff-src{font-size:10.5px;color:#8A8D94;margin-top:2px;}.ff-ro{font-weight:700;}
+.ff-ch{display:inline-block;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:800;margin-right:4px;}.ff-ch.n{background:#ECFDF3;color:#047857;}.ff-ch.d{background:#FFF7E6;color:#B45309;}.ff-ch.e{background:#F1F0EE;color:#8A8D94;}.ff-ch.r{background:#FEE2E2;color:#B91C1C;}
+.ff-tb{width:100%;border-collapse:collapse;font-size:12.5px;}.ff-tb th{text-align:left;font-size:10.5px;color:#6B6F78;text-transform:uppercase;padding:6px;border-bottom:1px solid var(--border);}.ff-tb td{padding:7px 6px;border-bottom:1px solid #F1F0EE;}
+.cu-dec td.cu-sku b{display:block;white-space:normal;word-break:break-all;overflow-wrap:anywhere;line-height:1.25;}
+.cu-dec .cu-seg{flex-wrap:nowrap;}.cu-dec .cu-seg button{white-space:nowrap;padding:6px 9px;}
+.cu-dec td.cu-sku .ff-wr{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;margin-top:4px;}.cu-dec td.cu-sku .ff-ch{margin:0;white-space:nowrap;}.cu-sg2{text-align:left;}
+.cu-sg2 b{display:block;font-size:12.5px;font-weight:700;}.cu-sg2 div{font-size:11px;color:var(--text3);line-height:1.25;margin-top:2px;white-space:normal;}
+.cu-sg2.g b{color:#15803D;}.cu-sg2.y b{color:#B45309;}.cu-sg2.r b{color:#B91C1C;}.cu-sg2.b b{color:#3730A3;}.cu-dd{display:inline-block;width:16px;height:16px;border-radius:50%;}
 .cu-og{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:3px 8px;}.cu-og.I{background:#DBEAFE;color:#1E40AF;}.cu-og.T{background:#EDE9FE;color:#5B21B6;}.cu-og.N{background:#CCFBF1;color:#115E59;}
 .cu-seg{display:inline-flex;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;}.cu-seg button{border:0;border-right:1px solid #E2E8F0;background:#fff;padding:6px 10px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;font-family:var(--font);}.cu-seg button:last-child{border-right:0;}.cu-seg button:disabled{color:#CBD5E1;cursor:not-allowed;}
 .cu-seg .onL{background:#DCFCE7;color:#166534;}.cu-seg .onP{background:#FEF3C7;color:#92400E;}.cu-seg .onI{background:#E5E7EB;color:#374151;}
@@ -847,47 +887,75 @@ tr.cmv-fora-row td{background-image:repeating-linear-gradient(135deg,rgba(168,16
 <div class="mov" id="mod-fc-conf"><div class="mod" style="max-width:520px"><div class="mt">Confirmar mudança nas bases de cálculo</div><div id="mod-fc-conf-txt"></div>
  <div class="mf" style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="cM('mod-fc-conf')">Cancelar</button><button class="btn btn-p" onclick="fcConfirmarSalvar()">Confirmar e salvar</button></div></div></div>
 <div class="mov" id="mprod">
-  <div class="mod">
-    <div class="mt" id="mpt">Novo Produto</div>
-    <div class="gr g3">
-      <div class="fg"><label class="fl">SKU</label><input type="text" class="full" id="fps"></div>
-      <div class="fg"><label class="fl">Nome do Produto</label><input type="text" class="full" id="fpn"></div>
-      <div class="fg"><label class="fl">Tipo</label><select class="full" id="fpt"><option>Importado</option><option>Nacional</option><option>Terceiro Importado</option></select></div>
+  <div class="mod mp-mod">
+    <div class="mp-hd">
+      <div class="mp-sq"><span>SKU</span><b id="mph-sku">—</b></div>
+      <div class="mp-hc"><div class="mp-hl" id="mpt">Novo Produto</div><div class="mp-hn" id="mph-nome">Novo produto</div><div class="mp-hp"><span class="mp-pt" id="mph-tipo">Importado</span><span class="mp-pg" id="mph-ncm">NCM —</span></div></div>
+      <div class="mp-hr"><div><span>MARCA</span><b id="mph-marca">—</b></div><div><span>CATEGORIA</span><b id="mph-cat">—</b></div></div>
     </div>
-    <div class="gr g3">
-      <div class="fg"><label class="fl">NCM</label><input type="text" class="full" id="fpncm"></div>
-      <div class="fg"><label class="fl">Peso (g)</label><input type="number" class="full" id="fpp" step="1" min="0"></div>
+    <div class="mp-body">
+      <div class="mp-main">
+        <div class="gr g3">
+          <div class="fg"><label class="fl">SKU</label><input type="text" class="full" id="fps"></div>
+          <div class="fg"><label class="fl">Nome do Produto</label><input type="text" class="full" id="fpn"></div>
+          <div class="fg"><label class="fl">Tipo</label><select class="full" id="fpt"><option>Importado</option><option>Nacional</option><option>Terceiro Importado</option></select></div>
+        </div>
+        <div class="gr g3">
+          <div class="fg"><label class="fl">NCM</label><input type="text" class="full" id="fpncm"></div>
+          <div class="fg"><label class="fl">Peso (g)</label><input type="number" class="full" id="fpp" step="1" min="0"></div>
+          <div class="fg" style="justify-content:flex-end;display:flex;flex-direction:column;"><button type="button" class="mp-ffb" id="mp-ff" onclick="ffAbrir()">🧾 Ficha fiscal <span class="mp-ffs" id="mp-ffs"></span></button></div>
+        </div>
+        <div class="sl" style="margin-top:6px;">Custo e alíquotas</div>
+        <div class="mp-tiles">
+          <div class="mp-tl"><div class="mp-tt">Custo NF</div><div class="mp-in"><input type="number" id="fpc" step="0.01"><u>R$</u></div><div class="mp-ef" id="mpe-c">—</div></div>
+          <div class="mp-tl cr"><div class="mp-tt">ICMS</div><div class="mp-in"><input type="number" id="fpicms" step="0.01"><u>%</u></div><div class="mp-ef" id="mpe-icms">—</div></div>
+          <div class="mp-tl ad"><div class="mp-tt">ST</div><div class="mp-in"><input type="number" id="fpst" step="0.01"><u>R$</u></div><div class="mp-ef" id="mpe-st">—</div></div>
+          <div class="mp-tl ad"><div class="mp-tt">IPI</div><div class="mp-in"><input type="number" id="fpipi" step="0.01"><u>%</u></div><div class="mp-ef" id="mpe-ipi">—</div></div>
+          <div class="mp-tl cr"><div class="mp-tt">PIS/COFINS</div><div class="mp-ro" id="mpe-pisp">9,25 %</div><div class="mp-ef" id="mpe-pis">—</div><input type="hidden" id="fppis"></div>
+        </div>
+        <div class="mp-bar" id="mp-bar"></div>
+        <div class="gr g2" style="margin-top:14px;">
+          <div class="fg"><label class="fl">Marca</label><select class="full" id="fp-marca"><option value="">Selecione...</option></select></div>
+          <div class="fg"><label class="fl">Categoria</label><select class="full" id="fp-cat"><option value="">Selecione...</option></select></div>
+        </div>
+      </div>
+      <div class="mp-side">
+        <div class="mp-cmv"><span>CMV contábil</span><b id="mp-cmv">—</b></div>
+        <div class="mp-vh"><span class="sl" style="margin:0;">Vende em</span><a onclick="mpSelTodos()" id="mp-seltodos">☑ Selecionar todos</a></div>
+        <label class="mp-sw"><span><i style="background:var(--meli)"></i>Mercado Livre</span><input type="checkbox" id="fpm"><b></b></label>
+        <label class="mp-sw"><span><i style="background:var(--shp)"></i>Shopee</span><input type="checkbox" id="fps2"><b></b></label>
+        <label class="mp-sw"><span><i style="background:var(--amz)"></i>Amazon</span><input type="checkbox" id="fpa"><b></b></label>
+        <label class="mp-sw"><span><i style="background:var(--tkt)"></i>TikTok Shop</span><input type="checkbox" id="fptkt"><b></b></label>
+        <label class="mp-sw"><span><i style="background:var(--mga)"></i>Magalu</span><input type="checkbox" id="fpmga"><b></b></label>
+        <div class="tmu tsm" id="mp-ativos" style="margin-top:6px;"></div>
+      </div>
     </div>
-    <div class="dv"></div><div class="sl">Custo e Alíquotas</div>
-    <div class="gr g3">
-      <div class="fg"><label class="fl">Custo NF (R$)</label><input type="number" class="full" id="fpc" step="0.01"></div>
-      <div class="fg"><label class="fl">ST (R$)</label><input type="number" class="full" id="fpst" step="0.01"></div>
-    </div>
-    <div class="gr g4">
-      <div class="fg"><label class="fl">IPI %</label><input type="number" class="full" id="fpipi" step="0.01"></div>
-      <div class="fg"><label class="fl">PIS/COFINS %</label><input type="number" class="full" id="fppis" step="0.01"></div>
-      <div class="fg"><label class="fl">ICMS %</label><input type="number" class="full" id="fpicms" step="0.01"></div>
-    </div>
-    <div class="dv"></div><div class="sl">Marketplaces Ativos</div>
-    <div class="gr g2" style="margin-bottom:12px;">
-      <div class="fg"><label class="fl">Marca</label><select class="full" id="fp-marca"><option value="">Selecione...</option></select></div>
-      <div class="fg"><label class="fl">Categoria</label><select class="full" id="fp-cat"><option value="">Selecione...</option></select></div>
-    </div>
-    <div class="gr g3">
-      <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fpm"><span style="color:var(--meli);">Mercado Livre</span></label>
-      <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fps2"><span style="color:var(--shp);">Shopee</span></label>
-      <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fptkt"><span style="color:var(--tkt);">TikTok Shop</span></label>
-      <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fpa"><span style="color:var(--amz);">Amazon</span></label>
-      <label class="flex fc g8" style="cursor:pointer;"><input type="checkbox" id="fpmga"><span style="color:var(--mga);">Magalu</span></label>
-    </div>
-    <div class="mf">
-      <button class="btn btn-d" id="btn-del-prod" style="display:none;margin-right:auto;" onclick="arquivarProd()">🗄 Arquivar produto</button>
-      <span id="mp-upd" style="margin-right:auto;font-size:11.5px;color:var(--text3);"></span>
+    <div class="mf mp-ft">
+      <button class="btn btn-d" id="btn-del-prod" style="display:none;" onclick="arquivarProd()">🗄 Arquivar produto</button>
+      <span id="mp-upd" style="margin-right:auto;font-size:12px;color:var(--text3);"></span>
       <button class="btn" onclick="cM('mprod')">Cancelar</button>
       <button class="btn btn-p" onclick="saveProd()">Salvar Produto</button>
     </div>
   </div>
 </div>
+
+<div class="mov" id="mod-ff"><div class="mod" style="width:980px;max-width:96vw;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><div class="mt" id="ff-tit">🧾 Ficha fiscal</div><div class="tmu tsm" id="ff-sub"></div></div><span id="ff-selo"></span></div>
+  <div id="ff-corpo" style="margin-top:14px;"></div>
+  <div class="mf"><button class="btn" onclick="cM('mod-ff')">Fechar</button><button class="btn btn-p" id="ff-salvar" onclick="ffSalvarManual()">Salvar ficha</button></div>
+</div></div>
+
+<div class="mov" id="mod-ff-nf"><div class="mod" style="width:820px;max-width:96vw;">
+  <div class="mt" id="ffn-tit">Dados fiscais da NF</div><div class="tmu tsm" id="ffn-sub" style="margin-top:4px;"></div>
+  <div id="ffn-corpo" style="margin-top:12px;"></div>
+  <div class="mf"><button class="btn" onclick="cM('mod-ff-nf')">Cancelar</button><button class="btn btn-p" id="ffn-btn" onclick="ffNfGravar()">Gravar</button></div>
+</div></div>
+
+<div class="mov" id="mod-ff-lista"><div class="mod" style="width:760px;max-width:96vw;">
+  <div class="mt">Revisar dados fiscais da nota</div><div class="tmu tsm" style="margin-top:4px;">Itens vinculados com dados fiscais novos ou diferentes da ficha.</div>
+  <div id="ffl-corpo" style="margin-top:12px;"></div>
+  <div class="mf"><button class="btn" onclick="cM('mod-ff-lista')">Fechar</button></div>
+</div></div>
 
 <div class="mov" id="mod-import">
   <div class="mod" style="width:800px;max-width:96vw;">
@@ -1088,7 +1156,7 @@ tr.cmv-fora-row td{background-image:repeating-linear-gradient(135deg,rgba(168,16
 </div>
 
 <div class="mov" id="mod-nf"><div class="mod" style="width:520px;"><div class="mt">&#128196; Importar NF de compra</div><p class="tmu tsm" style="margin-bottom:10px;">Envie o <strong>XML</strong> (leitura exata) ou o <strong>PDF (DANFE)</strong> da nota. O sistema lê quantidade, valor unitário, ST, IPI, ICMS e NCM e abre uma tela de <strong>conferência editável</strong> antes de gravar qualquer coisa.</p><input type="file" id="nf-arquivo" accept=".pdf,.xml,application/pdf,text/xml,application/xml" onchange="nfArquivoEscolhido(this)"><div id="nf-status" class="tsm" style="margin-top:10px;"></div><div class="mf"><button class="btn" onclick="cM('mod-nf')">Fechar</button></div></div></div>
-<div class="mov" id="mod-cu-mapa"><div class="mod" style="width:98vw;max-width:1500px;"><div class="mt" id="cu-titulo">Conferência</div><div id="cu-banners"></div><div id="cu-resumo" style="font-size:12px;font-weight:700;margin:6px 0 8px;"></div><div style="max-height:50vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r);" id="cu-tabela"></div><div class="mf" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;gap:16px;flex-wrap:wrap;"><label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cu-hist" checked> Registrar no histórico de custos</label><span id="cu-pend-hint" class="tsm" style="color:#92400e;font-weight:700;align-self:center;"></span></div><div class="flex g8"><button class="btn" onclick="cuVoltarPasso()">Voltar</button><button class="btn btn-p" id="cu-btn" disabled onclick="cuAplicar()">Aplicar</button></div></div></div></div>
+<div class="mov" id="mod-cu-mapa"><div class="mod" style="width:98vw;max-width:1500px;"><div class="mt" id="cu-titulo">Conferência</div><div id="cu-banners"></div><div id="cu-resumo" style="font-size:12px;font-weight:700;margin:6px 0 8px;"></div><div style="max-height:50vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r);" id="cu-tabela"></div><div class="mf" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;gap:16px;flex-wrap:wrap;"><label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cu-hist" checked> Registrar no histórico de custos</label><span id="cu-ff-wrap" style="display:none;align-items:center;gap:10px;font-size:12px;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cu-ff" checked onchange="if(_cu)_cu.ffAuto=this.checked"> Ao lançar, gravar os dados fiscais novos da nota</label><a class="cu-lk" id="cu-ff-rev" onclick="ffListaAbrir()">Revisar dados fiscais</a></span><span id="cu-pend-hint" class="tsm" style="color:#92400e;font-weight:700;align-self:center;"></span></div><div class="flex g8"><button class="btn" onclick="cuVoltarPasso()">Voltar</button><button class="btn btn-p" id="cu-btn" disabled onclick="cuAplicar()">Aplicar</button></div></div></div></div>
 <div class="mov" id="mod-cu-aprov"><div class="mod" style="width:1100px;max-width:96vw;"><div class="mt">🔍 Central de aprovações <span class="tmu tsm" style="font-weight:500;">· alterações grandes deste lote — responda todas para liberar o lançamento</span></div><div id="cu-ap-corpo" style="max-height:60vh;overflow:auto;"></div><div class="mf" style="justify-content:space-between;align-items:center;"><span id="cu-ap-rod" class="tsm"></span><button class="btn" onclick="cM('mod-cu-aprov')">Fechar</button></div></div></div>
 <div class="mov" id="mod-cp"><div class="mod" style="width:1200px;max-width:97vw;"><div class="mt">⏳ Custos pendentes</div><p class="tmu tsm" style="margin-bottom:10px;">Lotes de outra origem guardados até o estoque atual acabar. Lançar muda custo, origem e impostos, registra no Histórico e em Aplicações (com Desfazer), recalcula as margens e lança o CMV Contábil dos contêineres.</p><div id="cp-corpo" style="max-height:62vh;overflow:auto;"></div><div class="mf"><button class="btn" onclick="cM('mod-cp')">Fechar</button></div></div></div>
 <div class="mov" id="mod-cp-lanc"><div class="mod" style="width:640px;max-width:96vw;"><div class="mt">Lançar custo pendente</div><div id="cp-l-corpo"></div><div class="mf"><button class="btn" onclick="cM('mod-cp-lanc')">Cancelar</button><button class="btn btn-p" id="cp-l-btn">Lançar</button></div></div></div>
@@ -1969,7 +2037,7 @@ function openPM(id){
   window._cuAposSalvar=null;{const _m=document.getElementById('mprod');if(_m)_m.style.zIndex='';}
   ePid=id||null;oProd=null;
   document.getElementById('mpt').textContent=id?'Editar Produto':'Novo Produto';
-  {const _u=document.getElementById('mp-upd');if(_u){const _p=id?(LS.get('lb_p')||[]).find(x=>x.id===id):null;_u.textContent=_p&&(_p.upAt||_p.upBy)?('Última atualização: '+(_p.upAt||'—')+(_p.upBy?' · por '+_p.upBy:'')):'';}}
+  {const _u=document.getElementById('mp-upd');if(_u){const _p=id?(LS.get('lb_p')||[]).find(x=>x.id===id):null;const _d=_p&&_p.upAt?String(_p.upAt).replace(/^(\d{4})-(\d{2})-(\d{2}).*$/,'$3/$2/$1'):'';_u.innerHTML=_p&&(_p.upAt||_p.upBy)?('🕒 Atualizado em <b style="color:var(--text)">'+_esc(_d||'—')+'</b>'+(_p.upBy?' por <b style="color:var(--text)">'+_esc(_p.upBy)+'</b>':'')):'';}}
   if(id){
     const p=(LS.get('lb_p')||[]).find(x=>x.id===id);if(!p)return;
     // Guardar estado anterior para histórico
@@ -1992,8 +2060,104 @@ function openPM(id){
   }
   const btn=document.getElementById('btn-del-prod');if(btn)btn.style.display=id?'inline-flex':'none';
   setTimeout(ajustarCampoST,60);
+  setTimeout(mpResumo,70);mpFfSelo(id||null);
   document.getElementById('mprod').classList.add('open');
 }
+// ===== Card Editar produto: resumo do cabeçalho, efeitos em R$, CMV, Vende em (30/12/2026) =====
+function _mpv(id){const e=document.getElementById(id);return e?e.value:'';}
+function _mpR(v){return 'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function mpResumo(){
+  const tipo=_mpv('fpt')||'Importado',c=parseFloat(_mpv('fpc'))||0,st=parseFloat(_mpv('fpst'))||0,ipiP=parseFloat(_mpv('fpipi'))||0,icmsP=parseFloat(_mpv('fpicms'))||0;
+  const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+  set('mph-sku',(_mpv('fps')||'').trim()||'NOVO');set('mph-nome',(_mpv('fpn')||'').trim()||'Novo produto');
+  const pt=document.getElementById('mph-tipo');if(pt){pt.textContent=tipo;pt.className='mp-pt'+(tipo==='Terceiro Importado'?' T':tipo==='Nacional'?' N':'');}
+  set('mph-ncm','NCM '+((_mpv('fpncm')||'').trim()||'—'));set('mph-marca',_mpv('fp-marca')||'—');set('mph-cat',_mpv('fp-cat')||'—');
+  const fc=getFC(),pisPct=(fc.pisEntrada||9.25);set('mpe-pisp',(+pisPct).toLocaleString('pt-BR')+' %');
+  const p={tipo,custo:c,st,ipi:ipiP,icms:icmsP};const cmv=calcCMV(p);set('mp-cmv',_mpR(cmv));
+  const ef=(id,v,sinal,on)=>{const e=document.getElementById(id);if(!e)return;e.textContent=on?(sinal+' '+_mpR(v)):'—';e.classList.toggle('z',!on);};
+  set('mpe-c',_mpR(c));
+  let icmsV=0,stV=0,ipiV=0,pisV=0;
+  if(tipo!=='Importado'){const E=basesFC(fc).ent[origK(tipo)];const ipiUn=c*ipiP/100,icmsDest=st>0?0:c*icmsP/100;
+    icmsV=E.cIcms?icmsDest:0;stV=E.cSt?st:0;ipiV=E.cIpi?ipiUn:0;const base=c+(E.bIpi?ipiUn:0)+(E.bSt?st:0)-(E.bIcms?icmsDest:0);pisV=pisPct/100*Math.max(0,base);
+    ef('mpe-icms',icmsV,'−',E.cIcms&&st<=0);ef('mpe-st',stV,'+',E.cSt);ef('mpe-ipi',ipiV,'+',E.cIpi);ef('mpe-pis',pisV,'−',true);}
+  else{['mpe-icms','mpe-st','mpe-ipi','mpe-pis'].forEach(id=>ef(id,0,'',false));}
+  const tot=cmv+icmsV+pisV,bar=document.getElementById('mp-bar');
+  if(bar){if(tot>0){const w=v=>(Math.max(0,v)/tot*100).toFixed(2)+'%';const aIpiSt=ipiV+stV;const cmvSemAd=Math.max(0,cmv-aIpiSt);
+    bar.innerHTML=`<i style="width:${w(cmvSemAd)};background:#111827"></i><i style="width:${w(icmsV)};background:#86EFAC"></i><i style="width:${w(aIpiSt)};background:#93C5FD"></i><i style="width:${w(pisV)};background:#BBF7D0"></i>`;}else bar.innerHTML='';}
+  const ids=['fpm','fps2','fpa','fptkt','fpmga'],n=ids.filter(x=>(document.getElementById(x)||{}).checked).length;
+  set('mp-ativos',n+' de 5 ativos');set('mp-seltodos',n===5?'☐ Desmarcar todos':'☑ Selecionar todos');
+}
+function mpSelTodos(){const ids=['fpm','fps2','fpa','fptkt','fpmga'];const todos=ids.every(x=>(document.getElementById(x)||{}).checked);ids.forEach(x=>{const e=document.getElementById(x);if(e)e.checked=!todos;});mpResumo();}
+document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#mprod'))mpResumo();},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#mprod'))mpResumo();},true);
+// ===== Ficha fiscal do produto (30/12/2026) =====
+const FF_CAMPOS=[['cest','CEST'],['ex_tipi','EX TIPI'],['ean','EAN / GTIN'],['utrib','Unidade tributável'],['origem','Origem da mercadoria'],['cst_icms','CST ICMS (na compra)'],['cst_ipi','CST IPI'],['cst_pis','CST PIS'],['cst_cofins','CST COFINS'],['cst_ibscbs','CST IBS/CBS'],['cclasstrib','cClassTrib']];
+const FF_ORIG={'0':'0 · nacional','1':'1 · estrangeira, importação direta','2':'2 · estrangeira, adquirida no mercado interno','3':'3 · nacional, conteúdo importado > 40% e ≤ 70%','4':'4 · nacional, processos produtivos básicos','5':'5 · nacional, conteúdo importado ≤ 40%','6':'6 · estrangeira direta, sem similar nacional','7':'7 · estrangeira no mercado interno, sem similar nacional','8':'8 · nacional, conteúdo importado > 70%'};
+let _ff={};
+async function ffCarregar(ids){ids=[...new Set((ids||[]).filter(x=>x!=null))].filter(id=>!(id in _ff));for(let k=0;k<ids.length;k+=200){const lote=ids.slice(k,k+200);const{data,error}=await SB.from('produto_ficha_fiscal').select('*').in('produto_id',lote);if(error)throw error;lote.forEach(id=>{_ff[id]=null;});(data||[]).forEach(r=>{_ff[r.produto_id]=r;});}}
+function ffStatus(p,f){if(!p)return{c:'x',t:'—'};const req=['origem','cst_icms','cst_ipi','cst_pis','cclasstrib'];if((parseFloat(p.st)||0)>0)req.push('cest');const falt=req.filter(k=>!f||!String(f[k]==null?'':f[k]).trim());const o=f&&f.origem!=null?String(f.origem).trim():'';
+  const inc=o!==''&&((p.tipo!=='Nacional'&&o==='0')||(p.tipo==='Nacional'&&['1','2','6','7'].includes(o)));return inc?{c:'r',t:'inconsistência',falt}:falt.length?{c:'y',t:'faltam '+falt.length,falt}:{c:'g',t:'completa',falt};}
+function _ffProdAtual(){const pid=ePid;const p=pid?(LS.get('lb_p')||[]).find(x=>x.id===pid):null;if(!p)return null;return Object.assign({},p,{tipo:_mpv('fpt')||p.tipo,st:parseFloat(_mpv('fpst'))||0});}
+async function mpFfSelo(id){const el=document.getElementById('mp-ffs'),b=document.getElementById('mp-ff');if(!el||!b)return;
+  if(!id){el.className='mp-ffs x';el.textContent='salve o produto';b.disabled=true;return;}b.disabled=false;el.className='mp-ffs x';el.textContent='…';
+  try{await ffCarregar([id]);const p=_ffProdAtual();const st=ffStatus(p,_ff[id]);el.className='mp-ffs '+st.c;el.textContent=st.t;}catch(e){console.warn('ficha',e);el.className='mp-ffs x';el.textContent='—';}}
+function _ffFonteTxt(f,k){const x=f&&f.fontes?f.fontes[k]:null;if(!x)return '';if(x.tipo==='nf')return 'NF '+_esc(x.nf||'?')+(x.data?' · '+_esc(String(x.data).split('-').reverse().join('/')):'');return 'manual'+(x.por?' · '+_esc(x.por):'')+(x.em?' · '+_esc(String(x.em).slice(0,10).split('-').reverse().join('/')):'');}
+async function ffAbrir(){const pid=ePid;if(!pid){toast('Salve o produto antes de abrir a ficha fiscal','w');return;}
+  try{await ffCarregar([pid]);}catch(e){toast('Não consegui ler a ficha fiscal: '+((e&&e.message)||e),'e');return;}
+  const p=_ffProdAtual();const f=_ff[pid]||{};const st=ffStatus(p,_ff[pid]);
+  document.getElementById('ff-tit').textContent='🧾 Ficha fiscal · '+(p.sku||'')+' · '+(_mpv('fpn')||p.nome||'');
+  document.getElementById('ff-sub').textContent=(p.tipo||'')+(f.atualizado_em?' · atualizada em '+String(f.atualizado_em).slice(0,10).split('-').reverse().join('/')+(f.atualizado_por?' por '+f.atualizado_por:''):' · ainda sem dados');
+  document.getElementById('ff-selo').innerHTML=`<span class="mp-ffs ${st.c}" style="font-size:12px;padding:4px 10px;">${st.t}</span>`;
+  const inp=(k,ph)=>`<div><input id="ff-${k}" value="${_esc(f[k]==null?'':f[k])}" placeholder="${_esc(ph||'')}"><div class="ff-src">${_ffFonteTxt(f,k)}</div></div>`;
+  const r=(lbl,html)=>`<div class="ff-r"><span>${lbl}</span>${html}</div>`;
+  const ro=(v)=>`<div class="ff-ro">${_esc(v)}</div>`;
+  const origSel=`<div><select id="ff-origem"><option value="">—</option>${Object.entries(FF_ORIG).map(([k,v])=>`<option value="${k}" ${String(f.origem==null?'':f.origem)===k?'selected':''}>${_esc(v)}</option>`).join('')}</select><div class="ff-src">${_ffFonteTxt(f,'origem')}</div></div>`;
+  const _br=v=>v===''?'':(+v).toLocaleString('pt-BR',{maximumFractionDigits:4});const ipi=_br(_mpv('fpipi')),icms=_br(_mpv('fpicms')),temST=(parseFloat(_mpv('fpst'))||0)>0;
+  const estrang=['1','2','6','7'].includes(String(f.origem||''));
+  document.getElementById('ff-corpo').innerHTML=`<div class="ff-g">
+   <div class="ff-b"><h4>Identificação</h4>${r('NCM',ro(_mpv('fpncm')||'—'))}${r('EX TIPI',inp('ex_tipi'))}${r('CEST',inp('cest',temST?'obrigatório (tem ST)':''))}${r('EAN / GTIN',inp('ean'))}${r('Unidade tributável',inp('utrib','UN'))}</div>
+   <div class="ff-b"><h4>ICMS</h4>${r('Origem',origSel)}${r('CST na compra',inp('cst_icms'))}${r('Alíquota',ro((icms||'—')+(icms?'%':'')))}${r('Substituição tributária',ro(temST?'Sim':'Não'))}</div>
+   <div class="ff-b"><h4>IPI e PIS/COFINS (até 2026)</h4>${r('CST IPI',inp('cst_ipi'))}${r('Alíquota IPI',ro((ipi||'0')+'%'))}${r('CST PIS',inp('cst_pis'))}${r('CST COFINS',inp('cst_cofins'))}</div>
+   <div class="ff-b"><h4>Reforma tributária (2027+)</h4>${r('CST IBS/CBS',inp('cst_ibscbs','000'))}${r('cClassTrib',inp('cclasstrib','000001'))}${(!f.cst_ibscbs||!f.cclasstrib)?`<div style="text-align:right;margin-top:4px;"><a class="cu-lk" onclick="ffSugerirReforma()">usar 000 / 000001 (tributação integral)</a></div>`:''}</div>
+  </div>${estrang?'<div style="margin-top:12px;background:#FFF7E6;border:1px solid #FBE3B5;border-radius:10px;padding:9px 12px;font-size:12px;"><b>⚠ Origem estrangeira:</b> nas vendas para outros estados o ICMS interestadual é 4%.</div>':''}`;
+  document.getElementById('mod-ff').classList.add('open');}
+function ffSugerirReforma(){const a=document.getElementById('ff-cst_ibscbs'),b=document.getElementById('ff-cclasstrib');if(a&&!a.value)a.value='000';if(b&&!b.value)b.value='000001';}
+async function ffGravar(pid,sku,vals,fonte){const atual=_ff[pid]||{produto_id:pid,fontes:{}};const row=Object.assign({},atual,{produto_id:pid,sku});row.fontes=Object.assign({},atual.fontes||{});
+  Object.keys(vals).forEach(k=>{row[k]=vals[k]===''?null:vals[k];row.fontes[k]=fonte;});row.atualizado_em=new Date().toISOString();row.atualizado_por=(CU&&CU.user)||null;
+  const{error}=await SB.from('produto_ficha_fiscal').upsert(row,{onConflict:'produto_id'});if(error)throw error;_ff[pid]=row;return row;}
+async function ffSalvarManual(){const pid=ePid;if(!pid)return;const f=_ff[pid]||{};const vals={};
+  FF_CAMPOS.forEach(([k])=>{const e=document.getElementById('ff-'+k);if(!e)return;const v=String(e.value||'').trim();if(v!==String(f[k]==null?'':f[k]).trim())vals[k]=v;});
+  if(!Object.keys(vals).length){cM('mod-ff');return;}
+  const p=(LS.get('lb_p')||[]).find(x=>x.id===pid)||{};
+  try{await ffGravar(pid,p.sku,vals,{tipo:'manual',por:(CU&&CU.user)||null,em:new Date().toISOString()});toast('Ficha fiscal salva ('+Object.keys(vals).length+' campo(s))');cM('mod-ff');mpFfSelo(pid);}catch(e){toast('Erro ao salvar a ficha fiscal: '+((e&&e.message)||e),'e');}}
+function _ffNorm(k,v){v=String(v==null?'':v).trim();if(k==='ean'&&/SEM GTIN/i.test(v))return '';if(k==='cest'||k==='ex_tipi')return v.replace(/\D/g,'');return v;}
+function ffDiff(f,fis){const out=[];if(!fis)return out;FF_CAMPOS.forEach(([k,lbl])=>{const nf=_ffNorm(k,fis[k]);if(!nf)return;const at=_ffNorm(k,f?f[k]:'');out.push({k,lbl,atual:at,nf,st:!at?'novo':(at===nf?'igual':'dif')});});return out;}
+function ffChips(L){const S=_cu;if(!S||S.origem!=='nf'||!S.nf||S.nf.fonte!=='xml'||!L.alvo||!L.fis)return '';const p=S.prods[L.alvo];if(!p||p.id==null)return '';
+  if(!(p.id in _ff))return '<div class="ff-src">dados fiscais: lendo…</div>';const d=ffDiff(_ff[p.id],L.fis);const n=d.filter(x=>x.st==='novo').length,df=d.filter(x=>x.st==='dif').length;
+  const ncmDif=L.ncm&&p.ncm&&String(L.ncm).replace(/\D/g,'')!==String(p.ncm).replace(/\D/g,'');
+  const ch=(n?`<span class="ff-ch n">🟢 ${n} novo${n>1?'s':''}</span>`:'')+(df?`<span class="ff-ch d">🟡 ${df} diferente${df>1?'s':''}</span>`:'')+(ncmDif?'<span class="ff-ch r">🔴 NCM mudou</span>':'')+(!n&&!df&&!ncmDif?'<span class="ff-ch e">⚪ fiscal igual</span>':'');
+  return `<div class="ff-wr">${ch}<a class="cu-lk" onclick="ffNfVer(${L.i})">ver</a></div>`;}
+let _ffn=null;
+function ffNfVer(i){const S=_cu,L=S&&S.linhas[i];if(!L)return;const p=S.prods[L.alvo];if(!p)return;const f=_ff[p.id];const d=ffDiff(f,L.fis);_ffn={i,pid:p.id,sku:p.sku,d};
+  document.getElementById('ffn-tit').textContent=p.sku+' · '+(p.nome||'');
+  document.getElementById('ffn-sub').textContent='lido da NF '+(S.nf.numero||'?')+(S.nf.emissao?' · '+S.nf.emissao.split('-').reverse().join('/'):'');
+  const ncmDif=L.ncm&&p.ncm&&String(L.ncm).replace(/\D/g,'')!==String(p.ncm).replace(/\D/g,'');
+  const linha=(x,ix)=>{const tag=x.st==='novo'?'<span class="ff-ch n">novo</span>':x.st==='dif'?'<span class="ff-ch d">diferente</span>':'<span class="ff-ch e">igual</span>';
+    const show=v=>x.k==='origem'&&v?_esc(FF_ORIG[v]||v):_esc(v||'—');
+    return `<tr><td style="width:30px;">${x.st==='igual'?'':`<input type="checkbox" id="ffn-${ix}" ${x.st==='novo'?'checked':''}>`}</td><td><b>${_esc(x.lbl)}</b></td><td>${show(x.atual)}</td><td><b>${show(x.nf)}</b></td><td>${tag}</td></tr>`;};
+  document.getElementById('ffn-corpo').innerHTML=`<table class="ff-tb"><tr><th></th><th>Campo</th><th>Ficha hoje</th><th>NF</th><th></th></tr>${d.map(linha).join('')}<tr><td></td><td><b>NCM</b></td><td>${_esc(p.ncm||'—')}</td><td><b>${_esc(L.ncm||'—')}</b></td><td>${ncmDif?'<span class="ff-ch r">mudou</span>':'<span class="ff-ch e">igual</span>'}</td></tr></table>`+
+   (d.some(x=>x.st==='dif')?'<div class="tmu tsm" style="margin-top:10px;">Os campos diferentes só mudam se você marcar. O NCM não muda por aqui (segue a conferência do custo).</div>':'')+(!d.length?'<div class="tmu tsm" style="padding:10px 0;">A nota não trouxe dados fiscais para este item.</div>':'');
+  const marc=d.filter(x=>x.st!=='igual').length;const b=document.getElementById('ffn-btn');b.style.display=marc?'':'none';
+  document.getElementById('mod-ff-nf').classList.add('open');}
+async function ffNfGravar(){const st=_ffn;if(!st)return;const vals={};st.d.forEach((x,ix)=>{const c=document.getElementById('ffn-'+ix);if(c&&c.checked)vals[x.k]=x.nf;});
+  if(!Object.keys(vals).length){toast('Nenhum campo marcado','w');return;}
+  try{await ffGravar(st.pid,st.sku,vals,{tipo:'nf',nf:_cu.nf.numero||'',data:_cu.nf.emissao||'',chave:_cu.nf.chave||''});toast('Ficha fiscal atualizada: '+Object.keys(vals).length+' campo(s)');cM('mod-ff-nf');cuRender();if(document.getElementById('mod-ff-lista').classList.contains('open'))ffListaAbrir();}catch(e){toast('Erro ao gravar a ficha fiscal: '+((e&&e.message)||e),'e');}}
+function _ffLinhasComDif(){const S=_cu;if(!S||S.origem!=='nf'||!S.nf||S.nf.fonte!=='xml')return [];return S.linhas.filter(L=>L.alvo&&L.fis&&S.prods[L.alvo]&&(S.prods[L.alvo].id in _ff)).map(L=>{const d=ffDiff(_ff[S.prods[L.alvo].id],L.fis);return{L,n:d.filter(x=>x.st==='novo').length,df:d.filter(x=>x.st==='dif').length};}).filter(x=>x.n||x.df);}
+function ffListaAbrir(){const it=_ffLinhasComDif();document.getElementById('ffl-corpo').innerHTML=it.length?`<table class="ff-tb"><tr><th>Produto</th><th>Novos</th><th>Diferentes</th><th></th></tr>${it.map(x=>`<tr><td><b>${_esc(x.L.alvo)}</b><div class="ff-src">${_esc((_cu.prods[x.L.alvo]||{}).nome||'')}</div></td><td>${x.n||'—'}</td><td>${x.df||'—'}</td><td><a class="cu-lk" onclick="ffNfVer(${x.L.i})">ver</a></td></tr>`).join('')}</table>`:'<div class="tmu tsm" style="padding:12px;">Nada a revisar: a ficha fiscal já está igual à nota.</div>';document.getElementById('mod-ff-lista').classList.add('open');}
+async function ffGravarNovosLote(S){if(!S||S.origem!=='nf'||!S.nf||S.nf.fonte!=='xml')return 0;let n=0;
+  for(const L of S.linhas){if(!L.alvo||!L.fis||!(L.dec==='L'||L.dec==='P'))continue;const p=S.prods[L.alvo];if(!p||p.id==null)continue;if(!(p.id in _ff))await ffCarregar([p.id]);
+    const vals={};ffDiff(_ff[p.id],L.fis).forEach(x=>{if(x.st==='novo')vals[x.k]=x.nf;});if(Object.keys(vals).length){await ffGravar(p.id,p.sku,vals,{tipo:'nf',nf:S.nf.numero||'',data:S.nf.emissao||'',chave:S.nf.chave||''});n++;}}
+  return n;}
 
 
 // ====== TROCA DE SKU (16/12/2026) ======
@@ -3437,7 +3601,9 @@ function nfParseXml(txt){
     const qtd=parseFloat(T(pr,'qCom'))||0,unit=parseFloat(T(pr,'vUnCom'))||0,total=parseFloat(T(pr,'vProd'))||0;
     const st=parseFloat(T(icms,'vICMSST')||T(icms,'vICMSSTRet'))||0;const orig=T(icms,'orig');
     const vFr=parseFloat(T(pr,'vFrete'))||0,vSg=parseFloat(T(pr,'vSeg'))||0,vDs=parseFloat(T(pr,'vDesc'))||0,vOt=parseFloat(T(pr,'vOutro'))||0;
-    nf.itens.push({vFrete:vFr,vSeg:vSg,vDesc:vDs,vOutro:vOt,cod:T(pr,'cProd'),desc:T(pr,'xProd'),ncm:_ncmFmt(T(pr,'NCM')),cst:T(icms,'CST')||T(icms,'CSOSN'),origem:orig||null,cfop:T(pr,'CFOP'),un:T(pr,'uCom'),qtd,unit,total,stTotal:st,stUn:qtd>0?_r4(st/qtd):0,ipiPct:ipi&&T(ipi,'pIPI')!==''?parseFloat(T(ipi,'pIPI')):null,icmsPct:icms&&T(icms,'pICMS')!==''?parseFloat(T(icms,'pICMS')):null,vIpi:ipi&&T(ipi,'vIPI')!==''?parseFloat(T(ipi,'vIPI')):null});
+    const _ibs=imp?imp.getElementsByTagName('IBSCBS')[0]:null,_pis=imp?imp.getElementsByTagName('PIS')[0]:null,_cof=imp?imp.getElementsByTagName('COFINS')[0]:null,_ean=T(pr,'cEANTrib')||T(pr,'cEAN');
+    const fis={cest:T(pr,'CEST'),ex_tipi:T(pr,'EXTIPI'),ean:/^\d{8,14}$/.test(_ean)?_ean:'',utrib:T(pr,'uTrib'),origem:orig||'',cst_icms:T(icms,'CST')||T(icms,'CSOSN'),cst_ipi:T(ipi,'CST'),cst_pis:T(_pis,'CST'),cst_cofins:T(_cof,'CST'),cst_ibscbs:T(_ibs,'CST'),cclasstrib:T(_ibs,'cClassTrib')};
+    nf.itens.push({fis,vFrete:vFr,vSeg:vSg,vDesc:vDs,vOutro:vOt,cod:T(pr,'cProd'),desc:T(pr,'xProd'),ncm:_ncmFmt(T(pr,'NCM')),cst:T(icms,'CST')||T(icms,'CSOSN'),origem:orig||null,cfop:T(pr,'CFOP'),un:T(pr,'uCom'),qtd,unit,total,stTotal:st,stUn:qtd>0?_r4(st/qtd):0,ipiPct:ipi&&T(ipi,'pIPI')!==''?parseFloat(T(ipi,'pIPI')):null,icmsPct:icms&&T(icms,'pICMS')!==''?parseFloat(T(icms,'pICMS')):null,vIpi:ipi&&T(ipi,'vIPI')!==''?parseFloat(T(ipi,'vIPI')):null});
   });
   const vp=parseFloat(T(inf.getElementsByTagName('ICMSTot')[0],'vProd'));nf.totalProdutos=isNaN(vp)?_r2(nf.itens.reduce((s,i)=>s+i.total,0)):vp;
   nf.somaConfere=Math.abs(_r2(nf.itens.reduce((s,i)=>s+i.total,0))-nf.totalProdutos)<=0.02;
@@ -3452,6 +3618,7 @@ async function nfLerArquivo(file){
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
   let linhas=[];
   for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();linhas=linhas.concat(nfPdfLinhas(tc.items.map(i=>({str:i.str,x:i.transform[4],y:i.transform[5]}))));}
+  if(!linhas.some(l=>String((l&&l.txt)||l||'').replace(/\s+/g,'').length))throw new Error('Este PDF foi salvo como imagem e não tem texto (ex.: impressora "Microsoft Print to PDF"). Salve a DANFE de novo com "Salvar como PDF" ou use o XML da nota.');
   const nf=nfParsePdfLinhas(linhas);
   if(!nf.itens.length)throw new Error('Não consegui ler os itens deste PDF (layout não reconhecido). Use o XML da nota.');
   return nf;
@@ -3691,7 +3858,7 @@ function cuRender(){
     if(L.origem==='vinculo'&&!nf)acoes.push(`<button class="btn btn-sm" onclick="cuDesvincular(${L.i})">Desvincular</button>`);
     const ncmChk=(nf&&L.prod&&L.ncm&&L.prod.ncm&&_ncmFmt(L.prod.ncm)!==_ncmFmt(L.ncm))?`<label class="tsm" style="display:block;"><input type="checkbox" ${L.atualizarNcm?'checked':''} onchange="cuEditChk(${L.i},'atualizarNcm',this.checked)"> atualizar no cadastro</label>`:'';
     return hdr+`<tr id="cu-tr-${L.i}" class="${cuRowCls(L)}"><td id="cu-st-${L.i}" style="text-align:center;">${cuStatusHtml(L)}</td>`+
-      (nf?`<td><strong>${_esc(L.cod)}</strong><div class="cu-desc">${_esc(L.desc)}</div></td><td><input type="text" value="${_esc(L.ncm||'')}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'ncm',this)">${ncmChk}</td>`:`<td style="word-break:break-all;"><strong>${L.semSku?'<span style="color:var(--red);">(sem SKU no Hub)</span>':_esc(L.skuOrigem)}</strong></td>`)+
+      (nf?`<td><strong>${_esc(L.cod)}</strong><div class="cu-desc">${_esc(L.desc)}</div></td><td><input type="text" value="${_esc(L.ncm||'')}" ${L.ignorar?'disabled':''} oninput="cuEdit(${L.i},'ncm',this)">${ncmChk}</td>`:`<td class="cu-sku2" style="word-break:break-all;white-space:normal;overflow-wrap:anywhere;" title="${_esc(L.skuOrigem||'')}"><strong style="white-space:normal;word-break:break-all;">${L.semSku?'<span style="color:var(--red);">(sem SKU no Hub)</span>':_esc(L.skuOrigem)}</strong></td>`)+
       `<td>${prodTxt}</td><td>${tipoSel}</td><td>${inpN('qtd',L.qtd,'1')}</td><td>${nf?inpN('custoOrig',L.custoOrig,'0.01',2):inpN('custoOrig',L.custoOrig,'0.01',2)}</td>`+
       (nf?`<td>${inpN('stUn',L.stUn,'0.0001')}</td>`:'')+
       `<td>${inpN('ipi',L.ipi,'0.01')}</td><td>${inpN('icms',L.icms,'0.01')}</td><td style="text-align:center;">${estCell}</td>`+
@@ -3925,6 +4092,7 @@ async function cuAplicar(){
     ['mod-cu-mapa','mod-cb-lista','mod-nf'].forEach(cM);
     let _cmvMsg='';if(S.origem==='hub'){try{const nC=await cuLancarCmvHub(S.ref.id,S.ref.nome,S.ref.data,linhas.map(L=>({alvo:L.alvo,skuOrigem:L.skuOrigem,qtd:L.qtd,est:L.est})));_cmvMsg=' · CMV Contábil lançado ('+nC+')';}catch(e2){console.error('CMV',e2);_cmvMsg=' · ⚠ o CMV Contábil NÃO foi lançado: abra Aplicações e use "Lançar CMV agora"';}}
     cpAtualizarContadores(true);
+    if(S.origem==='nf'&&S.ffAuto!==false){try{const nF=await ffGravarNovosLote(S);if(nF)_cmvMsg+=' · ficha fiscal: '+nF+' produto(s)';}catch(e3){console.error('ficha fiscal',e3);_cmvMsg+=' · ⚠ a ficha fiscal não foi gravada';}}
     toast('✅ '+linhas.length+' produto(s) atualizado(s) — '+S.ref.nome+_cmvMsg+'. Dá para desfazer em "Aplicações".',_cmvMsg.includes('⚠')?'w':'ok');
   }catch(e){console.error('cuAplicar',e);toast('⚠️ Falha ao gravar: '+((e&&e.message)||e),'e');}
   finally{b.disabled=false;b.textContent=rotulo;cuResumo();}
@@ -3975,7 +4143,7 @@ async function nfPrepararMapa(nf,arquivo){
   const ps=LS.get('lb_p')||[];
   const linhas=nf.itens.map((it,i)=>{const r=nfResolverSku(it,vinc,ps);
     const _adj=nfAjusteUn(it,((ps.find(p=>p.sku===r.alvo)||{}).tipo)||_origemTipo(it.origem));
-    return{i,cod:it.cod,desc:it.desc,skuOrigem:it.cod,ncm:it.ncm,tipoSug:_origemTipo(it.origem),tipoNovo:null,qtd:it.qtd,custoOrig:_adj?_r4(it.unit+_adj):_r2(it.unit),ajNf:_adj||0,stUn:it.stUn,ipi:it.ipiPct,icms:it.icmsPct,alvo:r.alvo,origem:r.origem,est:0,estFonte:null,ignorar:false,atualizarNcm:false,criado:false};});
+    return{i,cod:it.cod,desc:it.desc,skuOrigem:it.cod,ncm:it.ncm,fis:it.fis||null,tipoSug:_origemTipo(it.origem),tipoNovo:null,qtd:it.qtd,custoOrig:_adj?_r4(it.unit+_adj):_r2(it.unit),ajNf:_adj||0,stUn:it.stUn,ipi:it.ipiPct,icms:it.icmsPct,alvo:r.alvo,origem:r.origem,est:0,estFonte:null,ignorar:false,atualizarNcm:false,criado:false};});
   const alvos=[...new Set(linhas.filter(L=>L.alvo).map(L=>L.alvo))];
   const prods=await prodsFrescos(alvos),ledger=await cuLerLedger(alvos);
   linhas.forEach(L=>{if(L.alvo&&prods[L.alvo])L.tipoNovo=prods[L.alvo].tipo;});
@@ -4129,14 +4297,15 @@ async function cuEstHoje(skus){
 function cuTipoLote(L){const S=_cu;if(S.origem==='hub')return 'Importado';return L.tipoNovo||L.tipoSug||(L.prod&&L.prod.tipo)||'Terceiro Importado';}
 function cuSug(L){
   const S=_cu;
-  if(L.semSku)return{c:'r',t:'Item sem SKU no Hub: corrija lá e reabra',d:null};
-  if(!L.alvo||!L.prod)return{c:'b',t:'🔗 Vincule ou crie o produto para ver a sugestão',d:null};
+  // h = sugestão curta (em destaque) · m = motivo (embaixo, em cinza) · t = texto completo (usado em outros lugares)
+  if(L.semSku)return{c:'r',h:'⛔ Corrigir no Hub',m:'item sem SKU no Hub: corrija lá e reabra',t:'Item sem SKU no Hub: corrija lá e reabra',d:null};
+  if(!L.alvo||!L.prod)return{c:'b',h:'🔗 Vincular',m:'vincule ou crie o produto para ver a sugestão',t:'🔗 Vincule ou crie o produto para ver a sugestão',d:null};
   const lote=cuTipoLote(L),atual=L.prod.tipo,est=(S.estHoje||{})[L.alvo];
-  if(est==null)return{c:'b',t:'lendo o estoque…',d:null};
-  if(atual===lote)return{c:'g',t:'✅ Mesma origem do custo atual — lançar',d:'L'};
-  if(est<=0)return{c:'g',t:'✅ Outra origem, mas estoque zerado — pode lançar',d:'L'};
-  if(est<=10)return{c:'y',t:'⚠ Outra origem ('+atual+') com só '+Math.round(est)+' un — avalie: lançar ou deixar pendente',d:'P'};
-  return{c:'r',t:'⏸ Outra origem ('+atual+') com '+Math.round(est).toLocaleString('pt-BR')+' un em estoque — deixar pendente',d:'P'};
+  if(est==null)return{c:'b',h:'…',m:'lendo o estoque',t:'lendo o estoque…',d:null};
+  if(atual===lote)return{c:'g',h:'✅ Lançar',m:'mesma origem do custo atual',t:'✅ Mesma origem do custo atual — lançar',d:'L'};
+  if(est<=0)return{c:'g',h:'✅ Lançar',m:'outra origem, mas estoque hoje = 0',t:'✅ Outra origem, mas estoque zerado — pode lançar',d:'L'};
+  if(est<=10)return{c:'y',h:'⚠ Avaliar',m:'outra origem ('+atual+') com só '+Math.round(est)+' un: lançar ou deixar pendente',t:'⚠ Outra origem ('+atual+') com só '+Math.round(est)+' un — avalie: lançar ou deixar pendente',d:'P'};
+  return{c:'r',h:'⏸ Deixar pendente',m:'outra origem ('+atual+') com '+Math.round(est).toLocaleString('pt-BR')+' un em estoque',t:'⏸ Outra origem ('+atual+') com '+Math.round(est).toLocaleString('pt-BR')+' un em estoque — deixar pendente',d:'P'};
 }
 async function cuCarregarDecisoes(){
   const S=_cu;S._carregando=true;
@@ -4168,6 +4337,8 @@ function cuRenderDecidir(){
   if((faltaEst||!S._decIni)&&!S._carregando){document.getElementById('cu-tabela').innerHTML='<div class="tmu tsm" style="padding:14px;">Lendo estoque de hoje e pendentes…</div>';cuCarregarDecisoes().then(()=>cuRender());return;}
   // linha que ganhou vínculo agora: sugestão automática
   S.linhas.forEach(L=>{L.prod=L.alvo?(S.prods[L.alvo]||null):null;if(!L.decManual&&!L.dec&&L.alvo){const sg=cuSug(L);if(sg.d){L.dec=sg.d;L.ignorar=L.dec!=='L';}}if(!L.alvo&&L.dec&&L.dec!=='I'){L.dec=null;L.ignorar=true;}});
+  if(nf&&S.nf&&S.nf.fonte==='xml'){const _ids=S.linhas.filter(L=>L.alvo&&S.prods[L.alvo]).map(L=>S.prods[L.alvo].id).filter(id=>id!=null&&!(id in _ff));if(_ids.length&&!S._ffCarr){S._ffCarr=true;ffCarregar(_ids).catch(e=>console.warn('ficha fiscal',e)).finally(()=>{S._ffCarr=false;if(_cu===S)cuRender();});}}
+  {const w=document.getElementById('cu-ff-wrap');if(w){const on=!!(nf&&S.nf&&S.nf.fonte==='xml');w.style.display=on?'flex':'none';if(on){const nR=_ffLinhasComDif().length;const a=document.getElementById('cu-ff-rev');if(a)a.textContent='Revisar dados fiscais ('+nR+')';const cb=document.getElementById('cu-ff');if(cb&&S.ffAuto===undefined){S.ffAuto=true;}if(cb)cb.checked=S.ffAuto!==false;}}}
   const og=t=>{const k={'Importado':'I','Terceiro Importado':'T','Nacional':'N'}[t]||'I';return t?`<span class="cu-og ${k}">${_esc(t)}</span>`:'—';};
   const seg=(L)=>{const dis=!L.alvo||L.semSku;return `<div class="cu-seg">`+[['L','Lançar'],['P','⏳ Pendente'],['I','Ignorar']].map(([k,t])=>`<button type="button" class="${L.dec===k?'on'+k:''}" ${(dis&&k!=='I')||L.semSku?'disabled':''} onclick="cuDecSet(${L.i},'${k}')">${t}</button>`).join('')+`</div>`;};
   let c={L:0,P:0,I:0,x:0};
@@ -4183,10 +4354,10 @@ function cuRenderDecidir(){
     const loteCel=nf?`<select ${!L.alvo?'disabled':''} onchange="cuDecTipo(${L.i},this.value)">${_TIPOS.map(t=>`<option ${cuTipoLote(L)===t?'selected':''}>${t}</option>`).join('')}</select>`:og('Importado');
     const est=L.alvo&&S.estHoje?S.estHoje[L.alvo]:null;
     return `<tr class="${L.dec==='P'?'cu-dp':''}"><td style="text-align:center;"><span class="cu-dd" style="background:${dot}"></span></td>`+
-      (nf?`<td><b>${_esc(L.cod)}</b><div class="cu-desc">${_esc(L.desc)}</div></td>`:`<td style="word-break:break-all;"><b>${L.semSku?'<span style="color:var(--red);">(sem SKU no Hub)</span>':_esc(L.skuOrigem)}</b></td>`)+
-      `<td style="text-align:center;">${prod}<div class="cu-acs">${acoes.join(' ')}</div></td><td style="text-align:center;">${loteCel}</td><td style="text-align:center;">${L.prod?og(L.prod.tipo):'—'}</td><td style="text-align:center;font-weight:700;">${est==null?'—':Math.round(est).toLocaleString('pt-BR')}</td><td style="text-align:center;font-weight:700;">${(+L.qtd||0).toLocaleString('pt-BR')}</td><td><span class="cu-sg ${sg.c}">${_esc(sg.t)}</span></td><td style="text-align:center;">${seg(L)}</td></tr>`;
+      (nf?`<td class="cu-sku"><b>${_esc(L.cod)}</b><div class="cu-desc">${_esc(L.desc)}</div>${ffChips(L)}</td>`:`<td class="cu-sku" title="${_esc(L.skuOrigem||'')}"><b>${L.semSku?'<span style="color:var(--red);">(sem SKU no Hub)</span>':_esc(L.skuOrigem)}</b></td>`)+
+      `<td style="text-align:center;">${prod}<div class="cu-acs">${acoes.join(' ')}</div></td><td style="text-align:center;">${loteCel}</td><td style="text-align:center;">${L.prod?og(L.prod.tipo):'—'}</td><td style="text-align:center;font-weight:700;">${est==null?'—':Math.round(est).toLocaleString('pt-BR')}</td><td style="text-align:center;font-weight:700;">${(+L.qtd||0).toLocaleString('pt-BR')}</td><td><div class="cu-sg2 ${sg.c}"><b>${_esc(sg.h||sg.t)}</b>${sg.m?`<div>${_esc(sg.m)}</div>`:''}</div></td><td style="text-align:center;">${seg(L)}</td></tr>`;
   }).join('');
-  document.getElementById('cu-tabela').innerHTML=`<table class="cu-tb cu-dec"><thead><tr><th class="c-st">●</th><th>${nf?'Item da nota':'SKU no Hub'}</th><th>Produto (vínculo)</th><th>Origem deste lote</th><th>Origem do custo atual</th><th>Estoque hoje</th><th>Qtd do lote</th><th>Sugestão</th><th class="acao" style="min-width:250px;">O que fazer</th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.getElementById('cu-tabela').innerHTML=`<table class="cu-tb cu-dec"><colgroup><col style="width:34px"><col style="width:150px"><col style="width:140px"><col style="width:110px"><col style="width:125px"><col style="width:80px"><col style="width:80px"><col style="width:155px"><col style="width:250px"></colgroup><thead><tr><th class="c-st">●</th><th>${nf?'Item da nota':'SKU no Hub'}</th><th>Produto (vínculo)</th><th>Origem deste lote</th><th>Origem do custo atual</th><th>Estoque hoje</th><th>Qtd do lote</th><th>Sugestão</th><th class="acao" style="min-width:250px;">O que fazer</th></tr></thead><tbody>${rows}</tbody></table>`;
   document.getElementById('cu-resumo').innerHTML=`<span class="cu-passos"><b class="on">1 · Decidir</b><b>2 · Conferir valores</b></span> 🟢 ${c.L} lançar · 🟠 ${c.P} pendente${c.P===1?'':'s'} · ⏭ ${c.I} ignorado${c.I===1?'':'s'}${c.x?' · ⚪ '+c.x+' sem decisão':''} <span class="tmu" style="font-weight:500;">· sugestões já marcadas — você pode trocar · estoque hoje = STOKBOX agora</span>`;
   const b=document.getElementById('cu-btn');b.textContent='Próximo →';b.onclick=cuProximo;
   const semSku=S.linhas.some(L=>L.semSku);b.disabled=!!(c.x||semSku);
@@ -4791,8 +4962,8 @@ async function sbSalvarCmvNacionais(prods){
 
 
 /* ==================== PACOTE 7 (18/12/2026) ==================== */
-const VERSAO_PREC='2026.12.22-p17b';
-const MUDANCAS_PREC=[['22/12/2026 · p17b',['Fonte Inter (a mesma do Hub de Importação)','Base de Dados: barra reorganizada — números numa faixa, filtros + ✕ Limpar, grupos Cadastro e Custos separados por cor','Dashboard: botão Exibição Completa/Resumida para todas as seções','Dashboard: "abrir" em origem, marca e categoria abre a Base já filtrada e no topo']],['22/12/2026 · p17',['Visual novo: menu grafite com azul LogBox, grupo "Prévia", logos e cores de cada marketplace (menu, títulos das abas e Dashboard), títulos das planilhas em 2 linhas e cores mais leves; "PV" vira "Venda".','Dashboard novo: botão Margem % | Quantidade, filtros que escondem o que não foi escolhido (incluindo o filtro Margem), seções Geral e origem, Marketplaces, Marcas e Categorias, barra de saúde em cada card, "sem preço" fora da conta e 4 avisos (prejuízo, preço no marketplace diferente do hub, sem revisão há +60 dias, custos pendentes prontos).','Base de Dados: filtro por regra tributária (várias de uma vez), impostos mostram só % (clique abre o R$), Marca e Categoria centralizadas, "Última atualização" vai para o rodapé do produto, borda vermelha no S do marketplace sem preço, botão e aviso de Custos pendentes.','Custos pendentes: lotes de outra origem ficam guardados; tela por SKU e por CLB/NF com média ponderada só dos pendentes, aviso com estoque ≤ 10 un e botão Lançar (custo, origem, impostos, histórico, Aplicações com Desfazer, margens e CMV Contábil).','Lançamento do Custo do Hub e da NF em 2 telas: 1 · Decidir (sugestões automáticas de Lançar / Pendente / Ignorar, Vincular/Criar/Trocar) e 2 · Conferir valores, com Central de aprovações (custo do lote mais de 15% diferente, IPI/ICMS ou NCM diferente do cadastro). Nada lança sem resposta; um "Não aprovar" segura o lote.','Custo do Hub lança o CMV Contábil junto (um processo só, um Desfazer só); saiu o "Importar do Hub" do CMV. Aplicações virou tabela com Situação (Completo / pendentes / ignorados) e "Lançar CMV agora" se faltar.','CMV Contábil: sem edição ao lado do SKU, seletor de contêineres novo (atalhos, busca, por mês) e "Mostrar fora do cadastro". Excluir de vez na Base de Dados não apaga mais o CMV.','Precificação Rápida nova (grupo Prévia): nome para consulta, origem com ICMS certo, rebate em %, frete pela tabela clicável, recibo da conta, preço sugerido por margem e Copiar imagem.','Configurações Fiscais novas: índice numerado, PIS/COFINS num campo só, "Adquirido Brasil" no ICMS de saída, créditos com confirmação, faixas de Shopee/TikTok/Magalu editáveis (Magalu passa a aceitar faixas), formato ,xx ao sair do campo e um botão só "Salvar e recalcular".']],['22/12/2026',['Configurações Fiscais: nova tabela "Créditos por marketplace" (credita frete S/N, PV mínimo, ICMS do frete, credita tarifa/ads). O crédito de ICMS do frete passa a entrar no custo ajustado; Shopee, Amazon e Magalu deixam de creditar frete; Mercado Livre só credita frete com preço a partir de R$ 79,90.','Janela de margem mostra os créditos descontados do custo.','Acessos saiu do menu lateral (fica no botão perto do seu nome).','Tela Acessos: os botões de cada usuário viraram um menu "Ações ▾" — a tela cabe sem arrastar para o lado.']],['21/12/2026 (6)',['Base de Dados: busca também por NCM; nova ordenação "NCM (menor → maior)" (sem NCM vai para o fim); botões em grupos (Cadastro em cima, Custos embaixo) e Arquivados com contador.','Janelas de Arquivados, Excluir de vez e Versão abrem com caixa branca, como as outras.','Se o banco recusar um salvamento, aparece um aviso vermelho grande (NÃO FOI SALVO — aperte F5 e refaça) que só fecha clicando.','Ao salvar o peso de um produto, a linha do marketplace aberta recalcula na hora (sai o ⚠ sem peso).','Botão Acessos (administradores) junto de Trocar minha senha e Sair.','Menu: rodinha do mouse ou Ctrl+clique abre a página em outra aba; o F5 mantém a página aberta.']],['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
+const VERSAO_PREC='2026.12.30-p18';
+const MUDANCAS_PREC=[['30/12/2026 · p18',['Card Editar produto novo: cabeçalho com resumo, custos em blocos com o valor em R$, CMV contábil e Vende em ao lado (com Selecionar todos)','Ficha fiscal do produto (botão no card): CEST, EX TIPI, EAN, origem, CSTs e cClassTrib, lidos do XML da NF de compra e aprovados por você','Aplicar custo: SKU inteiro, sugestão curta com o motivo embaixo e os 3 botões sempre visíveis','Importar NF: aviso claro quando o PDF foi salvo como imagem']],['22/12/2026 · p17b',['Fonte Inter (a mesma do Hub de Importação)','Base de Dados: barra reorganizada — números numa faixa, filtros + ✕ Limpar, grupos Cadastro e Custos separados por cor','Dashboard: botão Exibição Completa/Resumida para todas as seções','Dashboard: "abrir" em origem, marca e categoria abre a Base já filtrada e no topo']],['22/12/2026 · p17',['Visual novo: menu grafite com azul LogBox, grupo "Prévia", logos e cores de cada marketplace (menu, títulos das abas e Dashboard), títulos das planilhas em 2 linhas e cores mais leves; "PV" vira "Venda".','Dashboard novo: botão Margem % | Quantidade, filtros que escondem o que não foi escolhido (incluindo o filtro Margem), seções Geral e origem, Marketplaces, Marcas e Categorias, barra de saúde em cada card, "sem preço" fora da conta e 4 avisos (prejuízo, preço no marketplace diferente do hub, sem revisão há +60 dias, custos pendentes prontos).','Base de Dados: filtro por regra tributária (várias de uma vez), impostos mostram só % (clique abre o R$), Marca e Categoria centralizadas, "Última atualização" vai para o rodapé do produto, borda vermelha no S do marketplace sem preço, botão e aviso de Custos pendentes.','Custos pendentes: lotes de outra origem ficam guardados; tela por SKU e por CLB/NF com média ponderada só dos pendentes, aviso com estoque ≤ 10 un e botão Lançar (custo, origem, impostos, histórico, Aplicações com Desfazer, margens e CMV Contábil).','Lançamento do Custo do Hub e da NF em 2 telas: 1 · Decidir (sugestões automáticas de Lançar / Pendente / Ignorar, Vincular/Criar/Trocar) e 2 · Conferir valores, com Central de aprovações (custo do lote mais de 15% diferente, IPI/ICMS ou NCM diferente do cadastro). Nada lança sem resposta; um "Não aprovar" segura o lote.','Custo do Hub lança o CMV Contábil junto (um processo só, um Desfazer só); saiu o "Importar do Hub" do CMV. Aplicações virou tabela com Situação (Completo / pendentes / ignorados) e "Lançar CMV agora" se faltar.','CMV Contábil: sem edição ao lado do SKU, seletor de contêineres novo (atalhos, busca, por mês) e "Mostrar fora do cadastro". Excluir de vez na Base de Dados não apaga mais o CMV.','Precificação Rápida nova (grupo Prévia): nome para consulta, origem com ICMS certo, rebate em %, frete pela tabela clicável, recibo da conta, preço sugerido por margem e Copiar imagem.','Configurações Fiscais novas: índice numerado, PIS/COFINS num campo só, "Adquirido Brasil" no ICMS de saída, créditos com confirmação, faixas de Shopee/TikTok/Magalu editáveis (Magalu passa a aceitar faixas), formato ,xx ao sair do campo e um botão só "Salvar e recalcular".']],['22/12/2026',['Configurações Fiscais: nova tabela "Créditos por marketplace" (credita frete S/N, PV mínimo, ICMS do frete, credita tarifa/ads). O crédito de ICMS do frete passa a entrar no custo ajustado; Shopee, Amazon e Magalu deixam de creditar frete; Mercado Livre só credita frete com preço a partir de R$ 79,90.','Janela de margem mostra os créditos descontados do custo.','Acessos saiu do menu lateral (fica no botão perto do seu nome).','Tela Acessos: os botões de cada usuário viraram um menu "Ações ▾" — a tela cabe sem arrastar para o lado.']],['21/12/2026 (6)',['Base de Dados: busca também por NCM; nova ordenação "NCM (menor → maior)" (sem NCM vai para o fim); botões em grupos (Cadastro em cima, Custos embaixo) e Arquivados com contador.','Janelas de Arquivados, Excluir de vez e Versão abrem com caixa branca, como as outras.','Se o banco recusar um salvamento, aparece um aviso vermelho grande (NÃO FOI SALVO — aperte F5 e refaça) que só fecha clicando.','Ao salvar o peso de um produto, a linha do marketplace aberta recalcula na hora (sai o ⚠ sem peso).','Botão Acessos (administradores) junto de Trocar minha senha e Sair.','Menu: rodinha do mouse ou Ctrl+clique abre a página em outra aba; o F5 mantém a página aberta.']],['21/12/2026 (5)',['Segurança: os dados só respondem a quem entrou com senha e código do celular; troca de SKU e leitura da planilha passam a usar o seu login.']],['21/12/2026 (4)',['Computador lembrado por 30 dias: depois de digitar o código do celular uma vez, mesmo clicando em Sair, este computador pede só a senha até completar 30 dias.']],['21/12/2026 (3)',['Tela do código do celular: se o código já foi digitado em outro hub, ela fecha e entra sozinha; o Sair dessa tela não derruba mais o login dos outros hubs.']],['21/12/2026 (2)',['Entrou em um hub? Os outros abertos no mesmo computador entram juntos, sem pedir senha nem o código do celular de novo.']],['21/12/2026',['Login com senha forte (12+ caracteres, maiúscula, minúscula, número e símbolo), troca a cada 365 dias e código do celular (aplicativo autenticador) — o computador fica liberado por 30 dias.','Custo médio ponderado passa a ser recalculado pelo próprio servidor (o Hub continua mostrando o mesmo número).']],['18/12/2026',[
   'Login novo, único para os 3 sistemas (senha guardada só no servidor, bloqueio depois de 5 erros), "Trocar senha" e tela "Acessos" para administradores.',
   'Produto: "Arquivar" (some das listas, dá para restaurar em Base de Dados → Arquivados) e "Excluir de vez" (só administrador, digitando o SKU, mostra o que será apagado, baixa um backup antes e avisa se ainda tem estoque).',
   'SKU novo é gravado em maiúsculas e sem espaços; aviso quando já existe um SKU ou marca parecido (ignorando maiúsculas, espaços e acentos).',
